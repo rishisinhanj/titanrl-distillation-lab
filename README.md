@@ -1,12 +1,16 @@
-# On-policy distillation · Teach a student to crack Prism Lock
+# On-Policy Distillation Escape Room
 
 [Start the interactive lesson and train](Distillation_Lab.ipynb) · [See the short replay](results/prism-cue-300/example.ipynb) · [AMD setup](SETUP.md) · [Results](results/README.md) · [Experiment design](docs/experiment.md)
 
-**Can a student learn from a PIN that never opened the lock?** In this lab, Qwen3‑1.7B tries its own answers. A larger Qwen3‑8B teacher scores each digit in context. Only the student’s weights change.
+**You open the first lock. Can you teach a small model to open the exit?**
+
+Try **on-policy distillation** with TitanRL on AMD Instinct GPUs. The student, Qwen3‑1.7B, generates its own guesses. A frozen Qwen3‑8B teacher scores each digit in context. Only the student’s weights change.
 
 After 60 training updates, **distillation solved 71.1% of unseen locks** and **GRPO solved 46.6%** on average. The distilled student led in all three paired runs on AMD Instinct MI355X GPUs.
 
-Can you beat the student? The scanner remembers which two digits belong to each pair of colors, but it lost their order. Use the five clue cards to recover the key and try a PIN.
+## First challenge · Prism Lock
+
+The scanner remembers which two digits belong to each pair of colors, but it lost their order. Use the five clue cards to recover the key and try a PIN.
 
 ![Prism Lock with five scrambled color-pair clues, a five-color sequence and empty PIN slots](docs/prism-lock.png)
 
@@ -52,7 +56,7 @@ Open [Distillation_Lab.ipynb](Distillation_Lab.ipynb) in JupyterLab. Use Shift+E
 2. **Inspect the teacher’s feedback.** Select a digit in the student’s PIN. Compare each model’s probability and watch how the signal changes from one digit to the next.
 3. **Predict.** Will that feedback help the student solve more puzzles after 60 updates? Open the optional GRPO scorecard to see how the baseline learns.
 4. **Train.** Run the GPU checks, preview both models and train first with GRPO, then with on-policy distillation. Each run starts from the same student checkpoint.
-5. **Check your prediction.** See your own update-60 scores, inspect a sampled token and try a fresh puzzle against the trained students.
+5. **Check your prediction.** See your own update-60 scores, inspect a sampled token and race the trained students to open the exit lock.
 
 Choose a mode in the first cell.
 
@@ -79,7 +83,7 @@ We [keep tied groups for both methods](results/README.md#what-happens-when-grpo-
 
 [Follow the math](docs/experiment.md#where-the-signal-comes-from) from teacher probabilities to the clipped loss. Live evaluation uses TitanRL. The final challenge uses the exported models with Transformers, where greedy choices can differ slightly.
 
-## Pick another mission
+## Try another room
 
 Change `TASK` in the first cell and rerun from the top, or open a linked edition with that game selected. Clone the whole repository to run the notebook. The timings above apply to Prism Lock.
 

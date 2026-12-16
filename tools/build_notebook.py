@@ -6,6 +6,7 @@ from pathlib import Path
 from textwrap import dedent
 
 ROOT = Path(__file__).resolve().parents[1]
+TITLE = "On-Policy Distillation Escape Room"
 
 
 def markdown(cell_id, source):
@@ -45,19 +46,20 @@ def make_notebook(task="prism"):
         markdown(
             "start",
             f"""
-            # On-policy distillation · {MISSIONS[task]}
+            # {TITLE}
 
-            **Can a student learn from a PIN that opens nothing?**
+            **You open the first lock. Can you teach a small model to open the exit?**
 
-            The student (Qwen3-1.7B) tries a PIN. A larger teacher (Qwen3-8B) scores
-            each digit the student chose. You’ll inspect that feedback on a real guess,
-            then train the student on AMD GPUs and test it on fresh puzzles.
+            In **on-policy distillation**, the student (Qwen3-1.7B) tries its own
+            answers. A larger teacher (Qwen3-8B) scores each token in context. Only
+            the student’s weights change. Inspect the feedback on a wrong PIN,
+            then train the student with TitanRL on AMD GPUs.
 
             **Run one cell at a time with Shift+Enter.** The lesson uses no GPUs.
             On a laptop, set `RUN_GPU = False` for offline play and a saved Prism Lock
             comparison. [Set up the AMD host](SETUP.md) before the live session.
 
-            ## 1. Play a round
+            ## 1. First challenge · {MISSIONS[task]}
 
             Try the puzzle before opening the hint. Type your guess into `YOUR_ANSWER`
             in the second code cell. Keep any leading zero. Change `PUZZLE_INDEX` for a new puzzle.
@@ -96,7 +98,7 @@ def make_notebook(task="prism"):
         markdown(
             "coach-intro",
             """
-            ## 2. Learn from a wrong answer
+            ## 2. How distillation works on a wrong PIN
 
             On a different lock, the student tried `20384` and scored zero.
             Which digit would you encourage it to try again?
@@ -291,10 +293,11 @@ def make_notebook(task="prism"):
         markdown(
             "challenge",
             """
-            ## 5. Try a fresh puzzle
+            ## 5. Open the exit lock
 
-            Run the next cell to reveal a fresh puzzle. Try an answer before you
-            compare it with the two trained students. Change `CHALLENGE_INDEX` to swap puzzles.
+            The exit has a fresh puzzle. Solve it yourself, then see whether the
+            distilled student can escape. Compare its answer with the baseline.
+            Change `CHALLENGE_INDEX` to try another puzzle.
             """,
         ),
         code(
@@ -302,7 +305,7 @@ def make_notebook(task="prism"):
             """
             CHALLENGE_INDEX = PUZZLE_INDEX + 1
             challenge = make_puzzle(TASK, "play", CHALLENGE_INDEX, SEED)
-            display_round(challenge, label="Final challenge")
+            display_round(challenge, label="Exit challenge")
             """,
         ),
         code(
@@ -351,7 +354,7 @@ def make_notebook(task="prism"):
         markdown(
             "more-games",
             """
-            ## Want another round?
+            ## Try another room
 
             Change `CHALLENGE_INDEX` above to play again with both trained students.
             To try a different game, set `TASK` at the top and rerun from there.
@@ -375,6 +378,7 @@ def make_notebook(task="prism"):
     return {
         "cells": cells,
         "metadata": {
+            "title": TITLE,
             "kernelspec": {
                 "display_name": "Python 3",
                 "language": "python",

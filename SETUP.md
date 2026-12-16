@@ -1,4 +1,4 @@
-# Set up the TitanRL Distillation Lab
+# Set up the On-Policy Distillation Escape Room
 
 Prepare the environment and checkpoints before starting the workshop clock. The notebook runs live GRPO and on-policy distillation on one Linux host with eight visible AMD Instinct MI355X GPUs. Its recipe uses two trainer GPUs and four generator GPUs for each arm. Students can use the notebook from their local browser through an SSH tunnel.
 
