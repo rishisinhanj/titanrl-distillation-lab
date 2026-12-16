@@ -144,8 +144,16 @@ class TraceTests(TestCase):
             import IPython.display
         except ImportError:
             return
+        # Ten rows force the display to keep a late extreme and skip some positions.
+        data["tokens"] = [
+            {**data["tokens"][0], "position": i + 1, "teacher_advantage": float(i)}
+            for i in range(10)
+        ]
         output = self.path.with_suffix(".json")
         output.write_text(json.dumps(data, allow_nan=False), encoding="utf-8")
         with patch.object(IPython.display, "display") as show:
-            display_trace(output)
+            selected = display_trace(output)
+        self.assertEqual(len(selected), 8)
+        self.assertEqual(selected[-1]["position"], 10)
+        self.assertIn("8<small>pos. 10</small>", show.call_args.args[0].data)
         self.assertIsInstance(show.call_args.args[0], IPython.display.HTML)

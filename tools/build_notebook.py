@@ -229,7 +229,7 @@ def make_notebook(task="prism"):
         code(
             "token-math",
             """
-            ROW = 1  # 1 = first usable token. Try 2 or 3 as well.
+            ROW = 1  # 1 = first displayed token. Try 2 or 3 as well.
 
             if lab is not None:
                 from math import exp

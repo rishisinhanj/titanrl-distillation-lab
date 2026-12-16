@@ -195,8 +195,7 @@ class Workshop:
                 self.root / "trace.log",
                 timeout=180,
             )
-        display_trace(trace)
-        return json.loads(trace.read_text())["tokens"]
+        return display_trace(trace)
 
     def challenge(self, puzzle):
         if set(self.rows) != set(ARMS):

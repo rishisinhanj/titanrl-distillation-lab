@@ -316,7 +316,7 @@ def _trace_html(data):
         for row in siblings
     )
     token_rows = ""
-    for row in rows:
+    for row_index, row in enumerate(rows, start=1):
         advantage = row["teacher_advantage"]
         color = (
             "trace-positive"
@@ -325,7 +325,7 @@ def _trace_html(data):
         )
         token_rows += (
             "<tr>"
-            f'<td class="trace-left">{safe(row["position"])}</td>'
+            f'<td class="trace-left">{row_index}<small>pos. {safe(row["position"])}</small></td>'
             f'<td class="trace-left"><code>{safe(repr(row["text"]))}</code>'
             f"<small>#{safe(row['token_id'])}</small></td>"
             f"<td>{score(row['rollout_logprob'])}</td>"
@@ -368,7 +368,7 @@ def _trace_html(data):
       <table><thead><tr><th class="trace-left">Rollout</th><th>Reward</th><th>Reward adv.</th></tr></thead>
       <tbody>{reward_rows}</tbody></table></div>
       <div class="trace-scroll"><h3>Sampled tokens</h3>
-      <table><thead><tr><th class="trace-left">Pos.</th><th class="trace-left">Token</th>
+      <table><thead><tr><th class="trace-left">Row</th><th class="trace-left">Token</th>
       <th>Rollout log p</th><th>Student log p</th><th>Teacher log p</th><th>Teacher adv.</th>
       </tr></thead><tbody>{token_rows}</tbody></table>
       <small>Teacher advantage = teacher log p minus student log p (KL coefficient 1).
@@ -381,11 +381,12 @@ def _trace_html(data):
 
 
 def display_trace(path):
-    """Display a saved trace in a Jupyter notebook."""
+    """Show the rescore and return the exact visible rows for the exercise."""
     from IPython.display import HTML, display
 
     data = json.loads(Path(path).read_text(encoding="utf-8"))
     display(HTML(_trace_html(data)))
+    return _display_rows(data["tokens"])
 
 
 def main():
