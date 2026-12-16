@@ -134,7 +134,9 @@ class Workshop:
     def compare(self):
         if set(self.rows) != set(ARMS):
             raise RuntimeError("Complete both live runs before comparing them.")
-        show_comparison(self.rows, target=0.25 if self.task == "keypad" else None)
+        show_comparison(
+            self.rows, targets=(0.25, 0.50) if self.task == "keypad" else ()
+        )
         self._show_replay()
 
     def _show_replay(self):
@@ -194,6 +196,7 @@ class Workshop:
                 timeout=180,
             )
         display_trace(trace)
+        return json.loads(trace.read_text())["tokens"]
 
     def challenge(self, puzzle):
         if set(self.rows) != set(ARMS):
@@ -212,7 +215,7 @@ class Workshop:
         )
 
 
-def show_comparison(rows, target=None):
+def show_comparison(rows, targets=()):
     import matplotlib.pyplot as plt
     from matplotlib.ticker import PercentFormatter
 
@@ -235,10 +238,8 @@ def show_comparison(rows, target=None):
                 ]
                 y = [r["solve_rate"] for r in rows[arm]]
                 ax.plot(x, y, marker="o", lw=2.4, ms=5, color=colors[arm], label=label)
-            if target is not None:
-                ax.axhline(
-                    target, ls="--", lw=1, color="#566477", label=f"{target:.0%} target"
-                )
+            for target in targets:
+                ax.axhline(target, ls="--", lw=1, color="#566477")
             ax.set_ylim(0, 1.03)
             ax.set_xlim(left=0)
             ax.yaxis.set_major_formatter(PercentFormatter(xmax=1))
@@ -251,7 +252,7 @@ def show_comparison(rows, target=None):
         )
         display(fig)
         plt.close(fig)
-    if target is not None:
+    for target in targets:
         print(f"Time to {target:.0%} exact solves, confirmed at two consecutive checks")
         for arm, label in ARMS.items():
             crossing = confirmed_crossing(rows[arm], target)

@@ -1,5 +1,6 @@
 """Build the distributable lab notebook without requiring Jupyter."""
 
+import argparse
 import json
 from pathlib import Path
 from textwrap import dedent
@@ -27,18 +28,28 @@ def code(cell_id, source):
     }
 
 
-def make_notebook():
+MISSIONS = {
+    "keypad": "Vault Code",
+    "night": "Midnight Vault",
+    "loot": "Treasure Sweep",
+    "vault": "Vault Run",
+    "monster": "Monster Match",
+    "cipher": "Cipher Heist",
+}
+
+
+def make_notebook(task="keypad"):
     cells = [
         markdown(
             "start",
-            """
+            f"""
             # Distillation Lab
 
-            Decode a vault PIN yourself. Then train the same starting student twice
+            Play a round of **{MISSIONS[task]}** yourself. Then train the same starting student twice
             on AMD GPUs and see what changes when it learns from a teacher.
 
             **Start here.** Run the settings cell and the **Play a round** cell with
-            Shift+Enter. Vault Code is already selected. Type your answer into
+            Shift+Enter. Type your answer into
             `YOUR_ANSWER` and run that cell to see what worked.
 
             For live training, follow the repository's AMD setup instructions and
@@ -47,14 +58,14 @@ def make_notebook():
         ),
         code(
             "settings",
-            """
+            f"""
             from lab.tasks import make_puzzle
             from lab.visuals import display_lab_header, display_round
 
             # Change these settings here, then rerun the cells below.
-            # Vault Code ("keypad"), Treasure Sweep ("loot"), Vault Run ("vault"),
-            # Monster Match ("monster"), or Cipher Heist ("cipher").
-            TASK = "keypad"
+            # Vault Code ("keypad"), Midnight Vault ("night"), Treasure Sweep ("loot"),
+            # Vault Run ("vault"), Monster Match ("monster"), or Cipher Heist ("cipher").
+            TASK = "{task}"
             SEED = 42
             PUZZLE_INDEX = 0
             RUN_GPU = True  # Set False to play without launching GPU training.
@@ -70,6 +81,7 @@ def make_notebook():
             | Game | What to enter |
             | --- | --- |
             | **Vault Code** | Look up the digit for each color and enter all seven digits in order |
+            | **Midnight Vault** | Enter nine digits in numbered order. A color can appear more than once. |
             | **Treasure Sweep** | Keep the digits on GOLD chests in order and skip STONE chests |
             | **Vault Run** | A string of U, D, L, and R moves within the budget |
             | **Monster Match** | One letter from A to D |
@@ -145,9 +157,9 @@ def make_notebook():
             group’s average reward gets a positive reward advantage. A group
             whose rewards are all equal supplies zero reward advantage.
 
-            In the two PIN games, GRPO gets partial credit for matching digits.
-            A valid code with six correct digits earns the same reward regardless
-            of which digit was wrong. The chart counts only exact solves.
+            In the three PIN games, GRPO gets partial credit for matching digits.
+            In Vault Code, a PIN with six correct digits earns the same reward
+            regardless of which digit was wrong. The chart counts only exact solves.
             Can you predict what happens if all eight attempts tie?
             """,
         ),
@@ -187,7 +199,11 @@ def make_notebook():
             ## 5. Compare the runs
 
             Compare exact solves for the original student and both trained students
-            on the same held-out puzzles. Then inspect the token feedback. Can you
+            on the same held-out puzzles. In Vault Code, watch for 25% exact solves
+            and then 50%. Each milestone needs two checks in a row. The time shown
+            is the second check, including model startup and evaluation.
+
+            Then inspect the token feedback. Can you
             find a token the teacher would boost and one it would discourage?
             The trace replays the sampled token IDs with the original student and
             teacher. It illustrates the calculation. The live trainer can be a few
@@ -200,7 +216,40 @@ def make_notebook():
             """
             if lab is not None:
                 lab.compare()
-                lab.explain_tokens()
+                tokens = lab.explain_tokens()
+            """,
+        ),
+        markdown(
+            "try-one-token",
+            """
+            ### Zoom in on one decision
+
+            Pick a row from the sampled tokens above. Imagine the student and teacher
+            each had 100 tries to predict the next token after that same prefix.
+            Which one would pick the displayed token more often?
+
+            Change `ROW` below and run this cell again. A log probability is just a
+            probability on a different scale. `exp` turns it back into a probability.
+            Subtracting the two log probabilities gives the signed teacher signal.
+            """,
+        ),
+        code(
+            "token-math",
+            """
+            ROW = 1  # 1 = first usable token. Try 2 or 3 as well.
+
+            if lab is not None:
+                from math import exp
+
+                if 1 <= ROW <= len(tokens):
+                    token = tokens[ROW - 1]
+                    student = token["student_logprob"]
+                    teacher = token["teacher_logprob"]
+                    print(f"Token {token['text']!r} at position {token['position']} · {len(tokens)} rows available")
+                    print(f"Student {exp(student):.2%}   Teacher {exp(teacher):.2%}")
+                    print(f"Teacher signal = {teacher:.4f} − ({student:.4f}) = {teacher - student:+.4f}")
+                else:
+                    print(f"Choose a row from 1 to {len(tokens)}.")
             """,
         ),
         markdown(
@@ -255,8 +304,13 @@ def make_notebook():
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--task", choices=MISSIONS, default="keypad")
     path = ROOT / "Distillation_Lab.ipynb"
     path.write_text(
-        json.dumps(make_notebook(), indent=1, ensure_ascii=False) + "\n",
+        json.dumps(
+            make_notebook(parser.parse_args().task), indent=1, ensure_ascii=False
+        )
+        + "\n",
         encoding="utf-8",
     )
