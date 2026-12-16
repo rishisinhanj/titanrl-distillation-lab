@@ -1,8 +1,51 @@
-# TitanRL Distillation Lab
+# Can a small model crack the vault?
 
-A hands-on lab for AMD Instinct GPUs. Try a puzzle, give the same small language
-model two kinds of feedback, and compare how it learns on unseen puzzles.
+[Open the notebook](Distillation_Lab.ipynb) · [Prepare an AMD node](SETUP.md)
 
-Open [Distillation Lab](Distillation_Lab.ipynb) in Jupyter and run the opening
-game cells. Select `vault`, `monster`, or `cipher`. Play locally with Python 3.11+
-and Jupyter. The live GPU lessons are under development.
+Play the puzzle first. Then teach two copies of **Qwen3‑1.7B** to unlock fresh vaults. One learns from game scores with GRPO. The other samples its own answers and gets feedback on each token from a frozen **Qwen3‑8B** teacher. Which one learns the combination faster?
+
+![Vault Code with a seven-color sequence, a color-to-digit key, and seven empty PIN slots](docs/vault-code.png)
+
+## Try it
+
+The full workshop runs on one prepared Linux node with eight AMD Instinct MI355X GPUs. TitanRL uses four GPUs for generation and two for training. The frozen teacher shares the training GPUs. See [setup](SETUP.md) for the pinned ROCm image build, model downloads and SSH tunnel.
+
+From the repo root on the prepared host, run these commands.
+
+```bash
+tools/start_lab.sh preflight
+tools/start_lab.sh
+```
+
+Open `Distillation_Lab.ipynb` in JupyterLab. Run the settings cell, solve the first vault, then type your guess in `YOUR_ANSWER`. Keep any leading zero. Run the remaining cells in order to train both students, inspect a real token trace and challenge the exported students.
+
+**Only here to play?** Use a local Python 3.11+ Jupyter kernel and set `RUN_GPU = False`. The puzzles and interactive scoring work without model downloads. The notebook skips training and shows no simulated GPU results.
+
+## What the scores mean
+
+- **Exact solves** count only correct answers to the same 128 held-out puzzles. A single wrong digit keeps the vault locked.
+- **GRPO** awards partial credit for digits in the correct position. In a group of eight answers, tied rewards give no relative reward signal.
+- **On-policy distillation** uses the difference between the teacher and student log probabilities on tokens the student sampled. The task score is still recorded, with zero weight in this update.
+- **Two clocks** show learning by optimizer step and elapsed minutes. Model loading and evaluation count toward elapsed time. The teacher costs an extra forward pass, so fewer steps can still take longer.
+
+The two live runs start from the same student weights, use the same puzzle sequence and keep equal-reward groups in both arms. Each model generates its own attempts. The comparison cell replays actual TitanRL evaluation responses. The final challenge uses the exported weights with Transformers, where greedy choices can differ slightly from TitanRL.
+
+## Pick another mission
+
+Change `TASK` in the first cell, then rerun from the top.
+
+| Setting | Mission | Your move |
+| --- | --- | --- |
+| `keypad` | Vault Code | Map seven colors to a PIN with a fresh key each round. |
+| `loot` | Treasure Sweep | Take the gold digits in order and skip the stone chests. |
+| `monster` | Monster Match | Find the strongest move using a monster's weakness and the weather. |
+| `vault` | Vault Run | Collect a key and find a route to the exit on a 5×5 board. |
+| `cipher` | Cipher Heist | Decode a message with a substitution, number or reversal rule. |
+
+Vault Run and Cipher Heist are challenge modes. In initial calibration the teacher struggled with these, so they are useful for exploring where distillation can fail.
+
+## Under the hood
+
+The lab uses the [TitanRL distillation PR](https://github.com/pytorch/torchtitan/pull/6807) at [a fixed revision](https://github.com/rishisinhanj/torchtitan/tree/ee84f0de7d1695b6230baaff6cc0b0b0346e27db). Recipes, puzzles and version-checked evaluation live in [lab](lab/). Each run has a fresh folder with its launch settings, metrics, sampled responses and checkpoints. No experiment-tracking account is required.
+
+The workshop structure draws on Mahdi-CV's [escape challenge](https://github.com/Mahdi-CV/amd-gpu-workshops/blob/main/notebooks/open-claw/challenge/escape-claw-text/README.md) and [Chatbot to Rap Bot](https://github.com/Mahdi-CV/rocm-vllm-notebooks/blob/main/chatbot2rapbot_vllm.ipynb).
