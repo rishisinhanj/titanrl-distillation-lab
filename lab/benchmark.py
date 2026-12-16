@@ -113,7 +113,7 @@ def run_pair(root, task, seed, order, config, *, deadline=None, filter_control=F
 
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
-    cli.add_argument("--task", choices=["keypad", "prism"], default="keypad")
+    cli.add_argument("--task", choices=["keypad", "prism"], default="prism")
     cli.add_argument(
         "--seeds", type=int, nargs="+", choices=[42, 43, 44], default=[42, 43, 44]
     )

@@ -1,10 +1,10 @@
-# Can a small model crack the vault?
+# Prism Lock · Can a small model crack the vault?
 
 [Open the notebook](Distillation_Lab.ipynb) · [Prepare an AMD node](SETUP.md) · [Experiment design](docs/experiment.md)
 
-Play the puzzle first. Then teach two copies of **Qwen3‑1.7B** to unlock fresh vaults. One learns from game scores with GRPO. The other samples its own answers and gets feedback on each token from a frozen **Qwen3‑8B** teacher. Which one learns the combination faster?
+The vault scanner remembers which two digits belong to each pair of colors, but it lost their order. Use the five clue cards to recover the key and try a PIN. Then teach two copies of **Qwen3‑1.7B** to unlock fresh vaults. One learns from game scores with GRPO. The other samples its own answers and gets feedback on each token from a frozen **Qwen3‑8B** teacher. Which one learns the combination faster?
 
-![Vault Code with a seven-color sequence, a color-to-digit key, and seven empty PIN slots](docs/vault-code.png)
+![Prism Lock with five scrambled color-pair clues, a five-color sequence and empty PIN slots](docs/prism-lock.png)
 
 ## Try it
 
@@ -17,14 +17,14 @@ tools/start_lab.sh preflight
 tools/start_lab.sh
 ```
 
-Open `Distillation_Lab.ipynb` in JupyterLab. Run the settings cell, solve the first vault, then type your guess in `YOUR_ANSWER`. Keep any leading zero. Run the remaining cells in order to train both students, inspect a real token trace and challenge the exported students.
+Open `Distillation_Lab.ipynb` in JupyterLab. Run the settings cell, solve the first vault, then type your guess in `YOUR_ANSWER`. Keep any leading zero. Open **Need a hint?** if you get stuck. Run the remaining cells in order to train both students, inspect a real token trace and challenge the exported students.
 
 **Only here to play?** Use a local Python 3.11+ Jupyter kernel and set `RUN_GPU = False`. The puzzles and interactive scoring work without model downloads. The notebook skips training and shows no simulated GPU results.
 
 ## What the scores mean
 
 - **Exact solves** count only correct answers to the same 128 held-out puzzles. A single wrong digit keeps the vault locked.
-- **GRPO** awards partial credit for digits in the correct position. In a group of eight answers, tied rewards give no relative reward signal.
+- **GRPO** awards partial credit for digits in the correct position. When all eight attempts tie, the group gives no relative reward signal.
 - **On-policy distillation** uses the difference between the teacher and student log probabilities on tokens the student sampled. The task score is still recorded, with zero weight in this update.
 - **Two clocks** show learning by optimizer step and elapsed minutes. Model loading and evaluation count toward elapsed time. The teacher costs an extra forward pass, so fewer steps can still take longer.
 
@@ -36,6 +36,7 @@ Change `TASK` in the first cell, then rerun from the top.
 
 | Setting | Mission | Your move |
 | --- | --- | --- |
+| `prism` | Prism Lock | Deduce the missing color key from five scrambled pairs. |
 | `keypad` | Vault Code | Map seven colors to a PIN with a fresh key each round. |
 | `night` | Midnight Vault | Unlock a nine-digit PIN with repeated colors. |
 | `loot` | Treasure Sweep | Take the gold digits in order and skip the stone chests. |

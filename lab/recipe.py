@@ -57,7 +57,7 @@ def _integer(name, default, *, minimum=1):
 
 
 def _config(*, use_teacher):
-    task = os.getenv("LAB_TASK", "keypad")
+    task = os.getenv("LAB_TASK", "prism")
     split = os.getenv("LAB_SPLIT", "test")
     if task not in TASKS:
         raise ValueError(f"LAB_TASK must be one of {TASKS}")

@@ -24,7 +24,7 @@ from lab.visuals import display_round
 
 
 class Workshop:
-    def __init__(self, task="keypad", seed=42, *, steps=None):
+    def __init__(self, task="prism", seed=42, *, steps=None):
         if task not in TASKS:
             raise ValueError(f"Choose a task from {TASKS}.")
         self.task = task

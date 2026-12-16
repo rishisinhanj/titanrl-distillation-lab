@@ -16,7 +16,16 @@ We tested short answer instructions and examples on development puzzles. The ori
 
 We picked Vault Code for the teacher gap and the ability to inspect seven predictions in one answer. The two harder challenge modes allow longer completions in the notebook. The numbers above apply only to this calibration. The lab's Cipher Heist uses synthetic phrases and short answers, a different task from earlier long-completion cipher experiments.
 
+## A puzzle that needs a deduction
+
+Vault Code is a good model exercise, but a human can solve it by copying a visible key. We added **Prism Lock** to make the human round more interesting. Each color has a unique digit. Each clue gives a pair of colors and an unordered pair of digits. Every color occurs in exactly two clues. The intersection of the two digit sets must be its digit. A connected cycle of five colors makes that solution unique. The hint is optional, and the model sees the same facts as the player.
+
+We tried ordering clues, safe combinations, navigation, arithmetic and damaged badges on development examples. Many elicited explanations that exceeded the short answer limit or yielded almost no exact answers from either model. We selected five colors and shuffled the cards. On 128 development puzzles with the same Transformers settings, the student solved **4** and the teacher **76**. The earlier screening examples are part of development, so this calibration is descriptive. Midnight Vault, a longer lookup challenge, scored 2 and 116 respectively.
+
 ## Fixed comparison before held-out evaluation
+
+We registered the original Vault Code comparison before its held-out runs. We apply the same settings, launch order and both thresholds to Prism Lock, before its first held-out run. Each game has a separate test suite. Compare methods within the same game. Classroom rehearsals and development runs are separate from the repeated benchmark.
+
 
 - Use a prepared single node with eight AMD Instinct MI355X GPUs. Four generator GPUs use tensor parallelism of four. Two training GPUs use tensor parallelism of two, with the frozen teacher on that same mesh. Run arms sequentially. Hold the two remaining GPUs idle during the comparison.
 - Initialize each arm from the identical student checkpoint. Train with 4 trainable groups per optimizer update and 8 requested samples per prompt, a 16-token generation limit, temperature 1, full-vocabulary sampling, thinking disabled, and a learning rate of 0.000003 with two warm-up steps and linear decay. The target training horizon is 100 updates.
@@ -29,7 +38,7 @@ We picked Vault Code for the teacher gap and the ability to inspect seven predic
 
 ## Where the signal comes from
 
-For a formatted seven-digit answer let **s** equal one for an exact solve and zero otherwise. Let **p** be the fraction of correct positions. Malformed PINs get zero for both. The normalized game reward is **(s + 0.5p) / 1.5**. A six-digit match earns 2/7, regardless of which position is wrong. The chart uses **s** alone.
+For a correctly formatted PIN let **s** equal one for an exact solve and zero otherwise. Let **p** be the fraction of correct positions. Malformed PINs get zero for both. The normalized game reward is **(s + 0.5p) / 1.5**. Matching six of seven digits in Vault Code earns 2/7. Matching four of five digits in Prism Lock earns 4/15. Only the number of matching slots affects this partial credit. The chart uses **s** alone.
 
 GRPO uses relative reward within a group of attempts. A tie across the entire group gives zero reward advantage. Pure distillation gives the task reward zero weight. For each sampled token it uses **log p(teacher) − log p(student)** on that token and its prefix. A positive value means the teacher assigned a higher probability. Clipping, the optimizer and other samples also affect the update.
 
@@ -41,8 +50,8 @@ From a [prepared host](../SETUP.md), run one command at a time. The first execut
 
 ```bash
 tools/start_lab.sh rehearse
-tools/start_lab.sh benchmark
-tools/start_lab.sh benchmark --filter-control --seeds 42
+tools/start_lab.sh benchmark --task prism
+tools/start_lab.sh benchmark --task prism --filter-control --seeds 42
 ```
 
-The benchmark saves per-seed solve masks in `pair.json`. Within a mask, character i is the exact-solve flag for test puzzle i, starting at 0. Keep the individual run folders to inspect prompts, responses and logs. The working weights and rollout files stay on the host.
+Use `--task keypad` for the original Vault Code comparison. The benchmark saves per-seed solve masks in `pair.json`. Within a mask, character i is the exact-solve flag for test puzzle i, starting at 0. Keep the individual run folders to inspect prompts, responses and logs. The working weights and rollout files stay on the host.
