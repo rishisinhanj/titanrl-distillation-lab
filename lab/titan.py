@@ -5,6 +5,9 @@ import math
 from dataclasses import dataclass
 from pathlib import Path
 
+from renderers import Qwen3RendererConfig
+from renderers.qwen3 import Qwen3Renderer
+from torchtitan.components.renderer import RendererConfig, RendererTokenizerWrapper
 from torchtitan.observability.metrics import BaseLogger
 from torchtitan.rl.rollout.data import RLDataset
 from torchtitan.rl.rollout.message_env import (
@@ -15,7 +18,33 @@ from torchtitan.rl.rollout.message_env import (
 from torchtitan.rl.rollout.recorder import KeepExtremeRewardsFilter
 from torchtitan.rl.rollout.rubric import RewardFn
 
-from lab.tasks import make_puzzle, score
+from lab.tasks import PRISM_PREFILL, make_puzzle, score
+
+
+class PrismRenderer(Qwen3Renderer):
+    """Prime a one-turn PIN response. The cue is unsampled prompt context."""
+
+    def render(self, messages, *, tools=None, add_generation_prompt=False):
+        rendered = super().render(
+            messages, tools=tools, add_generation_prompt=add_generation_prompt
+        )
+        if add_generation_prompt:
+            cue = self._encode(PRISM_PREFILL)
+            rendered.token_ids.extend(cue)
+            rendered.message_indices.extend([-1] * len(cue))
+            rendered.sampled_mask.extend([False] * len(cue))
+            if rendered.is_content:
+                rendered.is_content.extend([False] * len(cue))
+        return rendered
+
+
+@dataclass(kw_only=True, slots=True)
+class PrismRendererConfig(RendererConfig):
+    def build(self, *, tokenizer, vision_processor=None):
+        return PrismRenderer(
+            RendererTokenizerWrapper(tokenizer),
+            Qwen3RendererConfig(enable_thinking=False),
+        )
 
 
 class PuzzleDataset(RLDataset):

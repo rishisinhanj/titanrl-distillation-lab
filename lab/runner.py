@@ -10,7 +10,7 @@ import time
 from contextlib import suppress
 from pathlib import Path
 
-from lab.tasks import make_puzzle, score
+from lab.tasks import evaluation_seed, make_puzzle, score
 
 ARMS = {"grpo": "GRPO", "opd": "Distillation"}
 RUN_DEFAULTS = {
@@ -37,7 +37,7 @@ def validate_run(folder, config):
     n = int(config["LAB_EVAL_N"])
     steps, freq = int(config["LAB_STEPS"]), int(config["LAB_EVAL_EVERY"])
     split = config["LAB_SPLIT"]
-    eval_seed = 42 if split == "test" else int(config["LAB_SEED"])
+    eval_seed = evaluation_seed(config["LAB_TASK"], split, int(config["LAB_SEED"]))
     puzzles = [make_puzzle(config["LAB_TASK"], split, i, eval_seed) for i in range(n)]
     expected = [*range(0, steps, freq), steps]
     if [row["step"] for row in rows] != expected:

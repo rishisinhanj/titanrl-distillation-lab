@@ -121,7 +121,9 @@ def make_notebook(task="prism"):
 
             With the AMD environment prepared, use `RUN_GPU = True` in settings,
             then run preflight. The preview shows how the original student and
-            teacher tackle your puzzle.
+            teacher tackle your puzzle. For Prism Lock, both models start their
+            response after the same words, `Final PIN: `. This cue gives them the
+            format. They must supply every digit themselves.
 
             Run the two training cells in order. The pair uses the same initial
             student checkpoint, task, seed, and planned rollout budget. Each arm

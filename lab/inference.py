@@ -5,7 +5,15 @@ import json
 import time
 from pathlib import Path
 
-from lab.tasks import TASKS, make_puzzle, score
+from lab.tasks import PRISM_PREFILL, TASKS, make_puzzle, score
+
+
+def rendered_prompt(tokenizer, puzzle):
+    message = [{"role": "user", "content": puzzle["prompt"]}]
+    prefix = tokenizer.apply_chat_template(
+        message, tokenize=False, enable_thinking=False, add_generation_prompt=True
+    )
+    return prefix + (PRISM_PREFILL if puzzle["task"] == "prism" else "")
 
 
 def predict(path, puzzles, limit=64, batch_size=32):
@@ -34,15 +42,7 @@ def predict(path, puzzles, limit=64, batch_size=32):
     with torch.inference_mode():
         for start in range(0, len(puzzles), batch_size):
             batch = puzzles[start : start + batch_size]
-            prompts = [
-                tokenizer.apply_chat_template(
-                    [{"role": "user", "content": puzzle["prompt"]}],
-                    tokenize=False,
-                    enable_thinking=False,
-                    add_generation_prompt=True,
-                )
-                for puzzle in batch
-            ]
+            prompts = [rendered_prompt(tokenizer, puzzle) for puzzle in batch]
             inputs = tokenizer(
                 prompts, padding=True, add_special_tokens=False, return_tensors="pt"
             ).to("cuda")

@@ -155,5 +155,15 @@ class PrismTests(unittest.TestCase):
                         self.assertEqual(families.setdefault(family, split), split)
 
 
-if __name__ == "__main__":
-    unittest.main()
+class FreshSuiteTests(unittest.TestCase):
+    def test_followup_uses_no_pins_from_the_original_study(self):
+        from lab.tasks import evaluation_seed
+
+        def pins(seed):
+            return {make_puzzle("prism", "test", i, seed)["answer"] for i in range(128)}
+
+        seed = evaluation_seed("prism", "test", 43)
+        self.assertEqual(seed, evaluation_seed("prism", "test", 44))
+        self.assertEqual(len(pins(seed)), 128)
+        self.assertFalse(pins(seed) & pins(42))
+        self.assertEqual(evaluation_seed("prism", "dev", 44), 42)

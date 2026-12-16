@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+import os
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -26,6 +27,68 @@ from lab.titan import AllRolloutsFilter, PuzzleDataset
 
 
 class TitanAdapterTests(unittest.TestCase):
+    def test_prism_prefix_is_identical_in_both_runtimes_and_masked_by_the_trainer(self):
+        import numpy as np
+        from torchtitan.components.tokenizer import HuggingFaceTokenizer
+        from torchtitan.rl.trainer.training_sample_builder import TrainingSampleBuilder
+        from transformers import AutoTokenizer
+
+        from lab.inference import rendered_prompt
+        from lab.tasks import PRISM_PREFILL
+
+        assets = Path(os.getenv("LAB_MODELS", "models")) / "Qwen3-1.7B"
+        if not (assets / "tokenizer.json").is_file():
+            self.skipTest("Requires the pinned tokenizer")
+        self.assertFalse(any(c.isdigit() for c in PRISM_PREFILL))
+        hf = AutoTokenizer.from_pretrained(assets, local_files_only=True)
+        tokenizer = HuggingFaceTokenizer(tokenizer_path=str(assets))
+        cue = hf.encode(PRISM_PREFILL, add_special_tokens=False)
+        with patch.dict(os.environ, {"LAB_TASK": "prism"}):
+            for config in (grpo(), opd()):
+                renderer = config.renderer.build(tokenizer=tokenizer)
+                for i in range(4):
+                    puzzle = make_puzzle("prism", "play", i)
+                    messages = [{"role": "user", "content": puzzle["prompt"]}]
+                    rendered = renderer.render(messages, add_generation_prompt=True)
+                    prompt = rendered.token_ids
+                    self.assertEqual(
+                        prompt,
+                        hf.encode(
+                            rendered_prompt(hf, puzzle), add_special_tokens=False
+                        ),
+                    )
+                    self.assertEqual(prompt[-len(cue) :], cue)
+                    self.assertEqual(len(rendered.message_indices), len(prompt))
+                    self.assertEqual(len(rendered.sampled_mask), len(prompt))
+                    self.assertFalse(any(rendered.sampled_mask[-len(cue) :]))
+                    self.assertEqual(
+                        rendered.message_indices[-len(cue) :], [-1] * len(cue)
+                    )
+                    if rendered.is_content:
+                        self.assertEqual(len(rendered.is_content), len(prompt))
+                        self.assertFalse(any(rendered.is_content[-len(cue) :]))
+
+        completion = hf.encode("12345", add_special_tokens=False)
+        turn = SimpleNamespace(
+            prompt_prefix_len=0,
+            prompt_delta_token_ids=np.array(prompt),
+            num_prompt_tokens=len(prompt),
+            prompt_delta_image_placeholders=[],
+            prompt_delta_images=[],
+            completion_token_ids=np.array(completion),
+            completion_logprobs=np.full(len(completion), -1.0),
+            completion_topk_token_ids=None,
+            min_policy_version=0,
+            max_policy_version=0,
+        )
+        attempt = SimpleNamespace(advantage=0.0, group_id=0, rollout_id=0, turns=[turn])
+        builder = TrainingSampleBuilder.Config().build()
+        (sample,) = builder.rollout_to_training_samples(attempt)
+        self.assertEqual(sample.token_ids.tolist(), prompt + completion)
+        self.assertEqual(
+            sample.loss_mask.tolist(), [False] * len(prompt) + [True] * len(completion)
+        )
+
     def test_dataset_cursor_round_trip(self):
         config = PuzzleDataset.Config(task="vault", split="train", seed=123)
         dataset = config.build()

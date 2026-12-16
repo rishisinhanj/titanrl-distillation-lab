@@ -38,10 +38,11 @@ from torchtitan.rl.trainer.training_sample_builder import TrainingSampleBuilder
 from torchtitan_recipes.rl.model_configs import build_rl_model_configs
 
 from lab.controller import LabController
-from lab.tasks import TASKS
+from lab.tasks import TASKS, evaluation_seed
 from lab.titan import (
     AllRolloutsFilter,
     JsonlMetricLogger,
+    PrismRendererConfig,
     PuzzleDataset,
     PuzzleEnv,
     PuzzleProgress,
@@ -144,7 +145,7 @@ def _config(*, use_teacher):
             validation_dataset=PuzzleDataset.Config(
                 task=task,
                 split=split,
-                seed=42 if split == "test" else seed,
+                seed=evaluation_seed(task, split, seed),
                 size=eval_n,
             ),
             rollouts_per_worker=max(128, samples),
@@ -159,7 +160,9 @@ def _config(*, use_teacher):
                 ),
             ),
         ),
-        renderer=from_renderers(Qwen3RendererConfig(enable_thinking=False)),
+        renderer=PrismRendererConfig()
+        if task == "prism"
+        else from_renderers(Qwen3RendererConfig(enable_thinking=False)),
         metrics=MetricsProcessor.Config(loggers=[JsonlMetricLogger.Config()]),
         rollout_recorder=RolloutSampleRecorder.Config(
             filter=AllRolloutsFilter.Config(), log_tensors=True, log_logprobs=True

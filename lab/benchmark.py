@@ -9,6 +9,7 @@ from time import monotonic, time
 
 from lab.check import source_digest
 from lab.runner import RUN_DEFAULTS, confirmed_crossing, run_arm
+from lab.tasks import evaluation_seed, score
 
 # Counterbalance launch order. Keep the exact same evaluation puzzles for each
 # seed. These are independent training runs, not independent test datasets.
@@ -23,6 +24,9 @@ def pack(rows):
             "step": r["step"],
             "elapsed_s": round(r["elapsed_s"], 3),
             "solved": r["solved"],
+            "valid": sum(
+                int(score(p["puzzle"], p["response"])["valid"]) for p in r["samples"]
+            ),
             "puzzles": r["puzzles"],
             "solve_mask": "".join(str(int(p["solved"])) for p in r["samples"]),
         }
@@ -57,6 +61,7 @@ def run_pair(root, task, seed, order, config, *, deadline=None, filter_control=F
     }
     record = {
         "task": task,
+        "evaluation_seed": evaluation_seed(task, "test", seed),
         "steps": config.get("LAB_STEPS", RUN_DEFAULTS["LAB_STEPS"]),
         "seed": seed,
         "order": order,

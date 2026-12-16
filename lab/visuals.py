@@ -2,7 +2,7 @@
 
 from html import escape
 
-from lab.tasks import score
+from lab.tasks import PRISM_PREFILL, score
 
 _STYLE = """
 <style>
@@ -502,6 +502,8 @@ def round_html(puzzle, response=None, label="Your turn"):
     else:
         artwork = ""
     prompt = _text(puzzle["prompt"])
+    if task == "prism":
+        prompt += "\n\nAssistant prefix (given to both models)\n" + _text(PRISM_PREFILL)
     if task in _CODE_INSTRUCTIONS:
         length = metadata.get("length", 7)
         slot_heading = "Collected digits" if task == "loot" else "Your PIN"

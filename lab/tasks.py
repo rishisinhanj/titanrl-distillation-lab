@@ -9,6 +9,8 @@ from itertools import product
 
 TASKS = ("prism", "keypad", "night", "loot", "vault", "monster", "cipher")
 SPLITS = ("train", "dev", "test", "play")
+# This fixed prefix belongs to the prompt, never to a response or the reward.
+PRISM_PREFILL = "Final PIN: "
 _SIZE = 5
 _DIRECTIONS = {"U": (-1, 0), "D": (1, 0), "L": (0, -1), "R": (0, 1)}
 _CELLS = tuple(product(range(_SIZE), repeat=2))
@@ -41,6 +43,13 @@ _EMOJI = (
     "\U0001f9f6",
     "\U0001f993",
 )
+
+
+def evaluation_seed(task, split, run_seed):
+    """Keep the revised Prism study separate from every previous test PIN."""
+    if task == "prism":
+        return 299 if split == "test" else 42
+    return 42 if split == "test" else run_seed
 
 
 def _hash(*parts):
