@@ -277,7 +277,7 @@ def make_notebook(task="prism"):
             """
             ### Bonus for Prism Lock · Would the vault open?
 
-            One trained student got **zero** exact solves. Its first reply was
+            A distilled student got **zero** exact solves on its final check. Its first reply there was
             `'5 8 4 2 7'`. The vault expected `'58427'`. How many of the 128
             puzzles would it have solved if the keypad ignored the four spaces?
 

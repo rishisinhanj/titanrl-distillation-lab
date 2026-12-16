@@ -51,7 +51,7 @@ def inspect_spacing(live=None, *, attempt=1):
         return
     sample = archived["opd"][attempt - 1]
     check = check_spacing([sample])[0]
-    print(f"Saved Quick run · seed 43 · distilled attempt {attempt}")
+    print(f"Saved Quick benchmark · seed 43 · distilled attempt {attempt}")
     print(f"Reply {check['raw']!r} → keypad retry {check['compact']!r}")
     print(f"Expected PIN {sample['puzzle']['answer']!r}")
     print("Official verdict ·", "open" if check["official"] else "locked")
@@ -60,6 +60,8 @@ def inspect_spacing(live=None, *, attempt=1):
     def show(label, arms):
         print(f"\n{label} · final evaluation")
         for arm, method in ARMS.items():
+            if arm not in arms:
+                continue
             checks = check_spacing(arms[arm])
             n = len(checks)
             spaced = sum(c["spaced"] for c in checks)
@@ -70,6 +72,9 @@ def inspect_spacing(live=None, *, attempt=1):
                 f"→ {diagnostic}/{n} on retry (+{diagnostic - strict})"
             )
 
-    show("Saved Quick run · seed 43", archived)
+    show("Saved Quick benchmark · seed 43", archived)
     if live:
-        show("Your live run", {arm: live[arm][-1]["samples"] for arm in ARMS})
+        show(
+            "Your live run",
+            {arm: rows[-1]["samples"] for arm, rows in live.items() if rows},
+        )

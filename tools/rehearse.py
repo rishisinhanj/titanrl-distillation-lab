@@ -49,18 +49,17 @@ def run(*, race=False):
             for output in cell.get("outputs", [])
         )
         settings = next(cell for cell in nb.cells if cell.id == "settings")
-        bonus = 'TASK = "prism"' in settings.source
-        for expected in (
+        required = [
             f"Ready for two independent {300 if race else 100}-step runs",
             "GRPO · completed in",
             "Distillation · completed in",
             "Session elapsed",
-            *(
-                ("0/128 official → 88/128 on retry", "Your live run · final evaluation")
-                if bonus
-                else ()
-            ),
-        ):
+        ]
+        if 'TASK = "prism"' in settings.source:
+            required.extend(
+                ["0/128 official → 88/128 on retry", "Your live run · final evaluation"]
+            )
+        for expected in required:
             if expected not in text:
                 raise RuntimeError(f"Missing live execution evidence: {expected}")
         elapsed = time.monotonic() - start

@@ -48,7 +48,7 @@ class SpacingTests(unittest.TestCase):
         text = io.StringIO()
         with redirect_stdout(text):
             inspect_spacing()
-        self.assertIn("Saved Quick run", text.getvalue())
+        self.assertIn("Saved Quick benchmark", text.getvalue())
         self.assertNotIn("Your live run", text.getvalue())
         puzzle = make_puzzle("prism", "play", 0, 42)
         rows = [{"samples": [{"puzzle": puzzle, "response": puzzle["answer"]}]}]
@@ -56,3 +56,13 @@ class SpacingTests(unittest.TestCase):
             inspect_spacing({"opd": rows, "grpo": rows}, attempt=3)
         self.assertIn("Your live run", text.getvalue())
         self.assertIn("0 spaced replies · 1/1 official", text.getvalue())
+
+    def test_optional_exercise_allows_one_completed_arm(self):
+        puzzle = make_puzzle("prism", "play", 2, 42)
+        rows = [{"samples": [{"puzzle": puzzle, "response": puzzle["answer"]}]}]
+        text = io.StringIO()
+        with redirect_stdout(text):
+            inspect_spacing({"grpo": rows})
+        live = text.getvalue().split("Your live run")[-1]
+        self.assertIn("GRPO · 0 spaced replies", live)
+        self.assertNotIn("Distillation", live)
