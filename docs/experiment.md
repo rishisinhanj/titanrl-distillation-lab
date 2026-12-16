@@ -54,6 +54,8 @@ We append the constant `Final PIN: ` to the assistant's prompt after the no-thin
 
 We fixed this plan before starting any training with the cue. Run four 100-update development pairs with training seeds 42, 43, 44 and 42. Reverse the launch order on the last pair. All four use the same 128 development examples from seed 42, with no checkpoint export. Record valid PIN counts, exact solves and the most frequent invalid response prefix at each check. Define sustained format failure as fewer than 64 valid responses at two consecutive checks. Advance to a held-out study if neither method has a sustained format failure, all eight runs finish with at least 116 valid PINs, and distillation confirms the original 25% target in at least three of its four runs. The repeated seed checks scheduling variability.
 
+Run `python -m results.check_format` from the repo root to check the archived development results without a GPU. To repeat the experiment in a terminal inside the prepared JupyterLab container, use `python -m results.check_format --run`. It creates a fresh directory and prints its path. This eight-run check is separate from the learner workshop.
+
 ### Held-out decision
 
 Use a new suite of 128 test puzzles for all follow-up comparisons. Seed 299 is the first integer above 42 that produced 128 distinct PINs with no exact PIN in the original test suite. We selected it by checking answers for overlap, without running either model. Each test suite uses the same puzzle rules. Differences across the two studies cannot establish the effect of the cue alone.
