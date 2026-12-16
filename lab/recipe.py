@@ -33,6 +33,7 @@ from torchtitan.rl.trainer.training_sample_builder import TrainingSampleBuilder
 from torchtitan_recipes.rl.model_configs import build_rl_model_configs
 
 from lab.controller import LabController
+from lab.tasks import TASKS
 from lab.titan import (
     AllRolloutsFilter, JsonlMetricLogger, PuzzleDataset, PuzzleEnv, PuzzleProgress, PuzzleSolved
 )
@@ -46,10 +47,10 @@ def _integer(name, default, *, minimum=1):
 
 
 def _config(*, use_teacher):
-    task = os.getenv("LAB_TASK", "vault")
+    task = os.getenv("LAB_TASK", "keypad")
     split = os.getenv("LAB_SPLIT", "test")
-    if task not in ("vault", "monster", "cipher"):
-        raise ValueError("LAB_TASK must be vault, monster, or cipher")
+    if task not in TASKS:
+        raise ValueError(f"LAB_TASK must be one of {TASKS}")
     if split not in ("dev", "test"):
         raise ValueError("LAB_SPLIT must be dev or test")
 

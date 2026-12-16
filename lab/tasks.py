@@ -7,7 +7,7 @@ from collections import deque
 from functools import lru_cache
 from itertools import product
 
-TASKS = ("vault", "monster", "cipher")
+TASKS = ("keypad", "loot", "vault", "monster", "cipher")
 SPLITS = ("train", "dev", "test", "play")
 _SIZE = 5
 _DIRECTIONS = {"U": (-1, 0), "D": (1, 0), "L": (0, -1), "R": (0, 1)}
@@ -61,11 +61,70 @@ def make_puzzle(task: str, split: str, index: int, seed: int = 42) -> dict:
         raise ValueError(f"Unknown split {split!r}. Choose from {SPLITS}.")
     if not isinstance(index, int) or isinstance(index, bool) or index < 0:
         raise ValueError("index must be a nonnegative integer.")
+    if task in ("keypad", "loot"):
+        return _digits(task, split, index, seed)
     if task == "vault":
         return _vault(split, index, seed)
     if task == "monster":
         return _monster(split, index, seed)
     return _cipher(split, index, seed)
+
+
+_COLORS = "red blue green pink orange purple brown yellow black white".split()
+
+
+def _digits(task, split, index, seed):
+    # A PIN can occur in only one split, even under a different key or seed.
+    rng = _rng(task, split, index, seed)
+    length = 7
+    while True:
+        digits = rng.sample("0123456789", 10)
+        if task == "keypad":
+            table = dict(zip(_COLORS, digits, strict=True))
+            sequence = rng.sample(_COLORS, length)
+            answer = "".join(table[color] for color in sequence)
+        else:
+            gold = set(rng.sample(range(10), length))
+            answer = "".join(value for i, value in enumerate(digits) if i in gold)
+        if _family_split("pin", answer) == split:
+            break
+
+    if task == "keypad":
+        clue = ", ".join(f"{k}={v}" for k, v in table.items())
+        prompt = (
+            "Crack the vault PIN. Replace each symbol in the sequence with its digit "
+            "using the key. Keep the sequence order.\n"
+            f"Key: {clue}\nSequence: {' '.join(sequence)}"
+        )
+        metadata = {"key": table, "sequence": sequence}
+    else:
+        chests = [
+            {"kind": "GOLD" if i in gold else "STONE", "digit": value}
+            for i, value in enumerate(digits)
+        ]
+        prompt = (
+            "Treasure hunt. Read each chest left to right. Take only the GOLD digits, "
+            "skip all STONE digits.\nChests: "
+            + ", ".join(f"{chest['kind']} {chest['digit']}" for chest in chests)
+        )
+        metadata = {"chests": chests}
+    prompt += (
+        f"\n\nRespond with exactly {length} digits, without spaces. "
+        "Do not explain. No reasoning. No other text."
+    )
+    return _puzzle(task, split, index, seed, answer, prompt, answer, dict(metadata, length=length))
+
+
+def _digit_score(puzzle, response):
+    expected = puzzle["answer"]
+    prediction = response.strip()
+    valid = len(prediction) == len(expected) and prediction.isascii() and prediction.isdigit()
+    matches = [valid and prediction[i] == char for i, char in enumerate(expected)]
+    return _result(
+        prediction == expected, sum(matches) / len(matches), valid,
+        prediction=prediction, matches=matches, matched_digits=sum(matches),
+        total_digits=len(expected),
+    )
 
 
 def _neighbor(position, move):
@@ -133,6 +192,7 @@ def _vault(split, index, seed):
         f"Use at most {budget} moves. Output only a string of move letters, "
         "such as URDL.\n\n"
         + "\n".join(" ".join(row) for row in rows)
+        + "\n\nRespond with one sequence of U, D, L, R, without spaces. Do not explain. No reasoning. No other text."
     )
     return _puzzle(
         "vault", split, index, seed, family, prompt, answer,
@@ -208,6 +268,7 @@ def _monster(split, index, seed):
             f"{move['element']} element, {move['style']} style."
             for move in moves
         )
+        + "\n\nRespond with one capital letter (A, B, C or D). Do not explain. No reasoning. No other text."
     )
     return _puzzle(
         "monster", split, index, seed, family, prompt, answer,
@@ -279,6 +340,7 @@ def _cipher(split, index, seed):
         "Cipher Heist. Decode the intercepted message using the given key. "
         "Output only the decoded phrase.\n"
         f"Cipher: {cipher}\nKey: {key}\nMessage: {ciphertext}"
+        "\n\nRespond with the decrypted phrase in uppercase. Do not explain. No reasoning. No other text."
     )
     return _puzzle(
         "cipher", split, index, seed, plaintext, prompt, plaintext,
@@ -381,6 +443,8 @@ def _cipher_score(puzzle, answer):
 
 def score(puzzle: dict, response: str) -> dict:
     """Grade the final answer and return JSON-safe feedback for display and reward."""
+    if puzzle["task"] in ("keypad", "loot"):
+        return _digit_score(puzzle, response)
     answer = _answer_text(response)
     task = puzzle["task"]
     if task == "vault":
