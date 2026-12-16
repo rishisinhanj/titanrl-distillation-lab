@@ -42,6 +42,20 @@ After seeing this failure, we retried the recorded replies from both methods at 
 
 Try the optional keypad exercise in the notebook or run `python -m results.spacing` from the repo root. It reconstructs all puzzle answers from the [recorded replies](prism-cue/answers.json) and the test seed, verifies every strict solve mask and computes [separate retry masks](prism-cue/spacing.json). No retry scores enter the plots or the time comparisons.
 
+## What happens when GRPO drops tied groups?
+
+TitanRL normally drops groups that contain no reward variation. The matched runs keep them in both methods to compare students at the same number of training samples with similar numbers of recorded attempts. For these separate controls we restored the default filter for GRPO. This changes which rollouts reach the optimizer and how many attempts are generated. All controls ran after the paired benchmark, so their absolute times can also reflect launch order and system conditions.
+
+### Quick controls
+
+Each arm still used 3,200 training samples. Average final GRPO accuracy rose from **30.5%** in the matched runs to **58.6%** with filtering. The filtered runs logged between 5,920 and 7,808 attempts. The corresponding matched GRPO runs logged 3,296 each. The primary study and the controls answer different questions. The filtered result also exceeded the 51.0% mean of the three Quick distillation runs, which includes the spacing failure.
+
+| Training seed | GRPO final solves, matched → filtered | Filtered attempts | Filtered seconds to 25% | Filtered seconds to 50% |
+| --- | ---: | ---: | ---: | ---: |
+| [42](prism-cue/filtered/seed-42.json) | 65 → 90 | 7,808 | 206.5 | 228.4 |
+| [43](prism-cue/filtered/seed-43.json) | 25 → 61 | 5,920 | 230.6 | Unconfirmed |
+| [44](prism-cue/filtered/seed-44.json) | 27 → 74 | 7,472 | 228.3 | 249.7 |
+
 ## Live notebook rehearsals
 
 Each rehearsal runs the notebook in order on a prepared node, including preflight, both model previews, training, validation, both exports, token inspection and the final challenge. The automated run leaves the human answer cells blank. Add time for your own attempts and discussion. Building the environment and staging weights happen before the workshop. All rehearsals below use training seed 42, so they illustrate variability and are separate from the benchmark.
