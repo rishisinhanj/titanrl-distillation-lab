@@ -39,7 +39,7 @@ MISSIONS = {
 }
 
 
-def make_notebook(task="prism"):
+def make_notebook(task="vault"):
     default_mode = "race" if task == "prism" else "quick"
     cells = [
         markdown(
@@ -378,7 +378,7 @@ def make_notebook(task="prism"):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--task", choices=MISSIONS, default="prism")
+    parser.add_argument("--task", choices=MISSIONS, default="vault")
     path = ROOT / "Distillation_Lab.ipynb"
     path.write_text(
         json.dumps(
