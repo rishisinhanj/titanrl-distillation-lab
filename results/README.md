@@ -4,7 +4,7 @@ We tested two copies of Qwen3‑1.7B on a single AMD Instinct MI355X node. GRPO 
 
 ## Prism Lock · Race with the format cue
 
-**Distillation confirmed 25% in 60 updates in all three pairs. GRPO needed 80 updates in all three.** The median paired wall-clock lead was 9.5 seconds, with individual differences of 20.8, 4.6 and 9.5 seconds. GRPO finished with a higher solve rate in every pair. The headline comparison retains equal-reward groups in both methods.
+**Distillation confirmed 25% in 60 updates in all three pairs. GRPO needed 80 updates in all three.** At update 60, the distilled students solved 100, 82 and 91 of 128 locks (71.1% on average). GRPO solved 55, 45 and 79 (46.6%). The median paired wall-clock lead was 9.5 seconds, with individual differences of 20.8, 4.6 and 9.5 seconds. GRPO finished with a higher solve rate in every pair. The headline comparison retains equal-reward groups in both methods.
 
 | Seed | GRPO start → end | Distillation start → end | Seconds to 25%, GRPO / distillation | Seconds to 50%, GRPO / distillation |
 | --- | ---: | ---: | ---: | ---: |
@@ -74,7 +74,7 @@ Each rehearsal runs the notebook in order on a prepared node, including prefligh
 
 ### Current workshop
 
-The [executed notebook](prism-cue-300/example.ipynb) preserves the first run of the Race-first workshop, including the optional keypad exercise. [The run record](prism-cue-300/workshop-1.json) includes the environment, timings, per-puzzle flags, token trace and final challenge. Both exported students opened the fresh vault.
+The [visual replay](prism-cue-300/example.ipynb) uses the first Race rehearsal for the opening puzzle and five token scores. Its chart compares all three matched benchmark pairs at update 60, when distillation first confirmed the primary target in each pair. The [full executed notebook](prism-cue-300/full-run.ipynb) preserves the first Race rehearsal, including the optional keypad exercise. [The run record](prism-cue-300/workshop-1.json) includes the environment, timings, per-puzzle flags, token trace and final challenge. Both exported students opened the fresh vault.
 
 | Run | Runtime | Seconds to 25%, GRPO / distillation | Final solves, GRPO / distillation |
 | --- | ---: | ---: | ---: |
@@ -83,6 +83,8 @@ The [executed notebook](prism-cue-300/example.ipynb) preserves the first run of 
 | [Quick](prism-cue/workshop-quick.json) | 10 min 35 s | 208.8 / 213.1 | 71 / 106 |
 
 Both Race rehearsals produced the same 60 versus 80 update result as the repeated benchmark at 25%. On the clock, GRPO confirmed 25% first by 4.0 and 1.2 seconds. The 50% target also took distillation fewer updates in both rehearsals, 80 instead of 100, while GRPO finished 6.3 and 3.0 seconds earlier. This is why the workshop asks learners to explain both charts. **The update advantage repeated. Wall-clock leadership changed.**
+
+To try a PIN without training, open the replay in Jupyter from a clone of the repository. Enter five digits in `replay.board(pin="")` and run that cell. [The renderer](prism-cue-300/replay.py) uses the README image, the first workshop record and the three benchmark files. Replaying the notebook needs IPython and Matplotlib. The embedded images are already present when you open it on GitHub.
 
 ### Before the optional keypad exercise
 

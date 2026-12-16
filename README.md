@@ -1,10 +1,24 @@
 # Prism Lock · Can a small model crack the vault?
 
-[Open the notebook](Distillation_Lab.ipynb) · [Prepare an AMD node](SETUP.md) · [See a completed Race with spoilers](results/prism-cue-300/example.ipynb) · [Measured results](results/README.md) · [Experiment design](docs/experiment.md)
+[See the visual replay](results/prism-cue-300/example.ipynb) · [Run the workshop](Distillation_Lab.ipynb) · [AMD setup](SETUP.md) · [Results](results/README.md) · [Experiment design](docs/experiment.md)
 
-The vault scanner remembers which two digits belong to each pair of colors, but it lost their order. Use the five clue cards to recover the key and try a PIN. Then teach two copies of **Qwen3‑1.7B** to unlock fresh vaults. One learns from game scores with GRPO. The other samples its own answers and gets feedback on each token from a frozen **Qwen3‑8B** teacher. Which one learns the combination faster?
+After 60 training updates, **distillation solved 71.1% of unseen locks** and **GRPO solved 46.6%**. The distilled student led in all three paired runs on AMD Instinct MI355X GPUs.
+
+Can you beat the student? The scanner remembers which two digits belong to each pair of colors, but it lost their order. Use the five clue cards to recover the key and try a PIN.
 
 ![Prism Lock with five scrambled color-pair clues, a five-color sequence and empty PIN slots](docs/prism-lock.png)
+
+[Open the short example](results/prism-cue-300/example.ipynb) on GitHub to see all three visuals without running a cell. To play in your browser, [download the interactive copy](docs/prism-lock.html) with GitHub’s **Download raw file** button and open it locally. No GPU or Python needed.
+
+## What did distillation change?
+
+We trained two copies of **Qwen3‑1.7B** to solve at least 32 of 128 unseen locks on two consecutive checks. We checked every 20 training updates. GRPO learned from puzzle scores. On-policy distillation used feedback from a frozen **Qwen3‑8B** teacher on each token the student sampled.
+
+**Distillation met the goal in 60 updates. GRPO needed 80.** That’s **25% fewer updates** in each of the three benchmark pairs. The chart compares both students at the update where distillation first met the goal.
+
+![After 60 updates, distillation solved 100, 82 and 91 of 128 locks across the three seeds. GRPO solved 55, 45 and 79.](results/prism-cue-300/early-learning.png)
+
+This compares early learning at the same update count. A teacher adds work per update, and the lead can change as training continues. See the [complete curves, elapsed times and final scores](results/README.md) or the [full workshop notebook](results/prism-cue-300/full-run.ipynb).
 
 ## Try it
 
@@ -29,37 +43,25 @@ Choose a mode in the first cell.
 
 Two [end-to-end notebook runs](results/README.md#current-workshop) took **17 min 54 s and 17 min 44 s** on the prepared eight-GPU node. That includes the GPU checks, both training runs, exports, token exercise and final replay. Allow extra time for your guesses and discussion. The Docker build and model downloads happen before the session.
 
-## What to watch for
-
-Can a model **learn faster and still lose**? In the [three-seed Race benchmark](results/README.md), the distilled student confirmed 25% at update **60** every time. The GRPO student confirmed it at update **80** every time. Once we included loading and evaluation, the median lead for distillation was **9.5 seconds**. GRPO finished ahead in all three pairs, averaging **98.4%** exact solves against **93.0%** for distillation.
-
-![Prism Lock Race. Results by optimizer update and elapsed time across three training seeds.](results/prism-cue-300/comparison.png)
-
-Those numbers describe the matched experiment on this node. In each run we checked 128 unseen locks every 20 updates. To finish a milestone a student had to meet it **twice in a row**. One seed favored GRPO at the harder 50% milestone. A single live run may play out differently. In the two live workshop rehearsals, distillation again used 20 fewer updates to reach 25%, but **GRPO got there 4.0 and 1.2 seconds earlier**. Can you see why the two charts tell different stories?
-
-The workshop keeps tied groups for both methods. We also [tested TitanRL’s default GRPO filter](results/README.md#what-happens-when-grpo-drops-tied-groups). The filtered Quick runs finished with higher accuracy and used more attempts. All three filtered Race runs reached both targets and later hit TitanRL’s stop rule after 10 consecutive untrainable batches.
-
-**Bonus puzzle for developers.** A student scored zero on a Quick run. Did it get every digit wrong? Inspect the recorded attempts, change one keypad rule and see how many vaults would have opened. The retry leaves the official scores intact.
+## How the students learn
 
 <details>
 <summary>How can a teacher help when every attempt ties?</summary>
 
-In the [saved Race](results/prism-cue-300/example.ipynb), all eight attempts in one group earned zero reward. GRPO’s relative reward signal was zero for each attempt. Look at the distilled student’s sampled PIN, `20384`.
+In the [visual replay](results/prism-cue-300/example.ipynb), all eight attempts in one group earned zero reward. GRPO’s relative reward signal was zero for each attempt. Look at the distilled student’s sampled PIN, `20384`.
 
-After the prefix `20`, the student gave the next digit `3` about **43%** probability. The teacher gave it **68%**. Subtract the student’s log probability from the teacher’s and you get **+0.45**. Now try row 4. The teacher assigned far less probability to the digit `8`, giving a signal of **−10.00**. One answer contains both kinds of feedback.
+After the prefix `20`, the student gave the next digit `3` about **43%** probability. The teacher gave it **68%**. Subtract the student’s log probability from the teacher’s and you get **+0.45**. Now try the fourth digit. The teacher assigned far less probability to the digit `8`, giving a signal of **−10.00**. One answer contains both kinds of feedback.
 
-The table rescores actual sampled token IDs with the initial checkpoints. The live update also accounts for how old the sampled response is.
+The example rescores actual sampled token IDs with the initial checkpoints. The live update also accounts for how old the sampled response is.
 
 </details>
-
-## What the scores mean
 
 - **Exact solves** count only correct answers to the same 128 held-out puzzles. A single wrong digit keeps the vault locked.
 - **GRPO** awards partial credit for digits in the correct position. When all eight attempts tie, the group gives no relative reward signal.
 - **On-policy distillation** uses the difference between the teacher and student log probabilities on tokens the student sampled. The task score is still recorded, with zero weight in this update.
 - **Two clocks** show learning by optimizer step and elapsed minutes. Model loading and evaluation count toward elapsed time. The teacher costs an extra forward pass, so fewer steps can still take longer.
 
-The two live runs start from the same student weights, use the same seeded stream of training puzzles and keep equal-reward groups in both arms. Asynchronous sampling can change which attempts reach each update. Both runs face the same 128 evaluation puzzles. Each model generates its own attempts. The comparison cell replays actual TitanRL evaluation responses. The final challenge uses the exported weights with Transformers, where greedy choices can differ slightly from TitanRL.
+The two live runs start from the same student weights, use the same seeded stream of training puzzles and [keep equal-reward groups in both arms](results/README.md#what-happens-when-grpo-drops-tied-groups). Asynchronous sampling can change which attempts reach each update. Both runs face the same 128 evaluation puzzles. Each model generates its own attempts. The comparison cell replays actual TitanRL evaluation responses. The final challenge uses the exported weights with Transformers, where greedy choices can differ slightly from TitanRL.
 
 ## Pick another mission
 
