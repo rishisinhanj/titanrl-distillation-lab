@@ -40,11 +40,11 @@ This game gives the player the full key. It makes the difference between learnin
 | [43](keypad/seed-43.json) | 17 → 102 | 17 → 128 | 160.4 / 171.6 | 196.2 / 191.1 |
 | [44](keypad/seed-44.json) | 16 → 99 | 17 → 126 | 160.8 / 169.9 | 179.0 / 169.9 |
 
-All counts are out of 128. The mean final exact-solve rates were 83.9% for GRPO and 99.0% for distillation. In seed 42 distillation confirmed 25% in 40 steps and GRPO took 60, yet GRPO reached the target 1.7 seconds earlier on the clock.
+All counts are out of 128. The mean final exact-solve rates were 83.9% for GRPO and 99.0% for distillation. In seed 42 distillation confirmed 25% in 40 steps and GRPO took 60, yet GRPO reached the target 1.7 seconds earlier on the clock. To see why the clock matters, start counting **after each initial evaluation** for this pair only. The remaining time to the same milestone is 70.8 seconds for GRPO and 53.9 seconds for distillation. That diagnostic omits startup and the first evaluation. The table includes both.
 
 ![Vault Code solve rates by update and elapsed time](keypad/comparison.png)
 
-The separate [filtered GRPO control](keypad/filter-incomplete.json) stopped after logging 22 optimizer updates. TitanRL rejected 40 consecutive rollout groups as untrainable. Its two completed evaluations were 17 and 83 solves out of 128. That leaves only one check above either threshold and no final score. This interrupted control is excluded from the matched comparison.
+The separate [filtered GRPO control](keypad/filter-incomplete.json) stopped after logging 22 optimizer updates. TitanRL reported 10 consecutive untrainable batches covering 40 rollout groups. Its two completed evaluations were 17 and 83 solves out of 128. That leaves only one check above either threshold and no final score. This interrupted control is excluded from the matched comparison.
 
 ## Reproduce or audit
 
