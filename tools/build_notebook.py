@@ -45,13 +45,13 @@ def make_notebook(task="prism"):
         markdown(
             "start",
             f"""
-            # {MISSIONS[task]} · Can you beat the student?
+            # On-policy distillation · {MISSIONS[task]}
 
-            **One puzzle → eight guesses → two ways to learn**
+            **Can a student learn from a PIN that opens nothing?**
 
-            Solve the puzzle, calculate how much credit a guess deserves, then train
-            two copies of Qwen3-1.7B on AMD GPUs. Can a larger model give better
-            feedback than a game score?
+            The student (Qwen3-1.7B) tries a PIN. A larger teacher (Qwen3-8B) scores
+            each digit the student chose. You’ll inspect that feedback on a real guess,
+            then train the student on AMD GPUs and test it on fresh puzzles.
 
             **Run one cell at a time with Shift+Enter.** The lesson uses no GPUs.
             On a laptop, set `RUN_GPU = False` for offline play and a saved Prism Lock
@@ -94,56 +94,24 @@ def make_notebook(task="prism"):
             """,
         ),
         markdown(
-            "grpo-intro",
-            """
-            ## 2. How does GRPO learn from a wrong PIN?
-
-            **Group Relative Policy Optimization (GRPO)** asks the student for several
-            guesses on the same puzzle. The policy is how the student picks its next
-            token. A token here is one digit.
-
-            **Score each guess.** For a valid five-digit PIN, let `exact` be 1 for a
-            full solve and 0 otherwise. Let `matches` count digits in the right place.
-            A solve gets weight 1 and digit accuracy gets weight 0.5. Divide by
-            their sum, 1.5, so a perfect PIN earns 1.
-
-            - **Reward** = `(exact + 0.5 × matches / 5) / 1.5`
-            - **Advantage** = `reward − average reward of all eight guesses`
-
-            **Compare the guesses.** The advantage tells us how far a guess sits above
-            or below the average. Positive encourages its sampled tokens, negative
-            discourages them, and zero gives no preference. Every digit in one guess
-            shares that signal, even a wrong digit in a good guess.
-
-            **Predict, then test.** Guess A has three correct digits. If only H changes
-            to a perfect PIN, will A still get a boost? Run the cell, select **H solves it**,
-            then **Everyone ties**. Try editing the match counts and rerun.
-            """,
-        ),
-        code(
-            "grpo-practice",
-            """
-            from lab.grpo_lesson import show_group
-
-            # Each number counts correct positions in one practice PIN, A through H.
-            matches = [3, 0, 1, 1, 2, 2, 3, 0]
-            show_group(matches)
-            """,
-        ),
-        markdown(
             "coach-intro",
             """
-            With the original counts, A earns **0.200** both times. When H solves
-            the lock, the average rises from **0.100 to 0.225**. A’s advantage flips
-            from **+0.100 to −0.025**. Only the other guess changed.
+            ## 2. Learn from a wrong answer
 
-            This lab uses TitanRL’s mean baseline. Some GRPO variants also divide
-            by the group’s standard deviation. [See the exact recipe and loss](docs/experiment.md#where-the-signal-comes-from).
+            On a different lock, the student tried `20384` and scored zero.
+            Which digit would you encourage it to try again?
 
-            ### What if all eight guesses tie?
+            1. **The student guesses.** It picks each digit using the clues and what
+               it has already written. This is *on-policy* because the student
+               practices on its own attempts.
+            2. **The teacher scores those choices.** Both models see the same clues
+               and preceding digits. The teacher stays frozen, so its weights never change.
+            3. **The student learns.** A digit the teacher considers more likely than
+               the student gets a positive signal. A less likely one gets a negative
+               signal. Only the student updates its weights.
 
-            Try both questions below. These numbers come from a real group on another
-            lock. We rescored a sampled PIN with the original student and teacher.
+            Run the cell. Start with **3** after `20`. Before selecting **8** after
+            `203`, predict whether the teacher will still encourage the student.
             """,
         ),
         code(
@@ -157,21 +125,27 @@ def make_notebook(task="prism"):
         markdown(
             "predict",
             """
-            **On-policy distillation** asks a frozen Qwen3-8B teacher to score
-            the student’s own choices. It replaces the whole-guess advantage with
-            a signal for each token. Both methods use the same clipped loss.
+            ### One PIN, two different lessons
 
-            After `20`, the teacher gave `3` a 67.5% chance and the student gave it
-            42.8%. Take the natural log of the ratio of those probabilities.
-            A ratio above 1 gives a positive signal. Below 1 it turns negative.
+            After `20`, the teacher assigned **67.5%** to `3` and the student assigned
+            **42.8%**. After `203`, the student was confident about `8` but the
+            teacher gave it **less than 0.1%**. We rescored the recorded guess using
+            the original model weights.
 
-            - **Teacher signal** = `ln(teacher probability / student probability)`
-            - For `3`, the recorded log probabilities give `−0.393 − (−0.848) ≈ +0.455`.
-            - After `203`, the teacher discouraged `8` with a signal of **−10.00**.
+            **Teacher signal** = `ln(teacher probability / student probability)`
 
-            **Make a prediction.** Who will solve more of the 128 unseen puzzles after
-            60 training updates? Enter `"distillation"`, `"grpo"` or `"tie"` below.
-            You’ll check your pick against the results.
+            The natural log turns equal probabilities into zero. For `3` the signal
+            was **+0.45**. For `8` it was **−10.00**. This is how one wrong answer can
+            tell the student which choices to repeat and which to reconsider.
+
+            **Compare with GRPO.** Group Relative Policy Optimization uses the game
+            reward minus the group average in this lab. All eight attempts scored
+            zero, so that difference was zero for every digit. Open the optional
+            scorecard above to try a group with different scores.
+
+            **Predict the result.** Will the distilled student solve more of the
+            128 unseen puzzles after 60 updates? Enter `"distillation"`, `"grpo"`
+            or `"tie"` below.
             """,
         ),
         code(
@@ -183,7 +157,7 @@ def make_notebook(task="prism"):
         markdown(
             "preflight",
             """
-            ## 3. Start the AMD workshop
+            ## 3. Train with a teacher on AMD GPUs
 
             With `RUN_GPU = True`, the next cell checks the AMD host. Then watch
             the original student and teacher try your puzzle. In Prism Lock, both
@@ -191,8 +165,9 @@ def make_notebook(task="prism"):
             With `RUN_GPU = False`, skip ahead to **Check your prediction** after
             running the setup cell.
 
-            Train both students in order. They start from the same weights with the
-            same puzzle stream and update budget. Race runs 300 updates per student.
+            To measure what the teacher adds, run the reward-only baseline first.
+            Then start distillation from the same original weights. Both runs use
+            the same puzzle stream and budget. Race runs 300 updates per student.
             Quick runs 100 with a shorter learning-rate schedule.
             """,
         ),
@@ -219,11 +194,10 @@ def make_notebook(task="prism"):
         markdown(
             "grpo",
             """
-            ### Train the first student with GRPO
+            ### Establish the GRPO baseline
 
-            Look for groups like the ones you just scored. We keep tied groups for
-            both methods to match the training budget. TitanRL normally drops them
-            for GRPO. Only exact solves count toward the evaluation score.
+            Train without the teacher. For a matched budget both runs keep tied
+            groups, which TitanRL usually drops for GRPO.
             """,
         ),
         code(
@@ -236,11 +210,13 @@ def make_notebook(task="prism"):
         markdown(
             "opd",
             """
-            ### Train a fresh student with on-policy distillation
+            ### Train the student with on-policy distillation
 
-            The student samples its own guesses. This time the teacher’s feedback
-            drives the update. We still record game scores, but they have zero
-            weight in training. The teacher stays frozen throughout.
+            Each sampled token now gets its own teacher signal in place of the
+            game-based advantage. The clipped loss uses that signal to guide the
+            student’s update. The [recipe](lab/recipe.py) sets `kl_coef=1.0` for
+            the teacher and `reward_advantage_coef=0.0` for the game score.
+            We still measure exact solves to see what the student learned.
             """,
         ),
         code(
@@ -280,12 +256,13 @@ def make_notebook(task="prism"):
         markdown(
             "try-one-token",
             """
-            ### Try the same calculation on your live run
+            ### Find a teacher signal in your own run
 
-            Change `ROW` to inspect a token above. The table rescores your student’s
-            actual guesses with the original checkpoints. The signal is the teacher’s
-            log probability minus the student’s. A positive sign encourages the token.
-            The live trainer also accounts for how old the guess is.
+            Pick a token from the table above and predict the sign before changing
+            `ROW`. Can you find a guess where the teacher encouraged one token and
+            discouraged another, as it did for `20384`? The table rescores your samples
+            with the original checkpoints. Live training also accounts for how old
+            each sample is. [See the update math](docs/experiment.md#where-the-signal-comes-from).
             """,
         ),
         code(

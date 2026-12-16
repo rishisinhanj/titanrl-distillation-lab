@@ -3,23 +3,39 @@
 import io
 import unittest
 from contextlib import redirect_stdout
+from pathlib import Path
 from types import ModuleType
 from unittest.mock import Mock, patch
 
-from lab.lesson import check_prediction, coach_html
+from lab.lesson import check_prediction, coach_html, comparison_html
 from tools.build_notebook import make_notebook
 
 
 class LessonTests(unittest.TestCase):
-    def test_coaching_choices_use_the_recorded_tie_and_two_opposite_signals(self):
+    def test_teacher_feedback_for_each_digit_in_the_saved_guess(self):
         html = coach_html()
-        self.assertEqual(html.count("<details>"), 4)
         self.assertNotIn("<script", html)
-        self.assertIn("all eight reward advantages are zero", html)
-        self.assertIn("Student 42.8%", html)
-        self.assertIn("Teacher 67.5%", html)
-        self.assertIn("Teacher signal +0.45", html)
-        self.assertIn("Teacher signal -10.00", html)
+        self.assertNotIn("GRPO", html)
+        self.assertEqual(html.count('type="radio"'), 5)
+        self.assertIn('value="3" checked', html)
+        for position, (digit, signal) in enumerate(
+            zip("20384", ["−17.23", "−12.88", "+0.45", "−10.00", "−0.08"], strict=True),
+            start=1,
+        ):
+            prefix = "20384"[: position - 1]
+            context = f"After {prefix}" if prefix else "At the start of the PIN"
+            self.assertIn(f"{context}, how likely was {digit}?", html)
+            self.assertIn(f"{digit} · {signal}", html)
+        for value in ("42.8%", "67.5%", "77.7%", "&lt;0.1%"):
+            self.assertIn(value, html)
+
+    def test_quiz_and_optional_baseline_are_shared_with_the_browser_lesson(self):
+        page = Path(__file__).resolve().parents[1] / "docs/prism-lock.html"
+        html = page.read_text(encoding="utf-8")
+        self.assertIn(coach_html(), html)
+        self.assertIn(comparison_html(), html)
+        self.assertLess(html.index(coach_html()), html.index(comparison_html()))
+        self.assertTrue(comparison_html().startswith('<details class="baseline">'))
 
     def test_prediction_uses_step_60_even_when_final_winner_differs(self):
         for a, b, guess in (
@@ -68,7 +84,6 @@ class LessonTests(unittest.TestCase):
         with (
             patch.dict("sys.modules", {"lab.workshop": module}),
             patch("lab.visuals.display_round"),
-            patch("lab.grpo_lesson.show_group") as practice,
             patch("lab.lesson.coach") as quiz,
             redirect_stdout(io.StringIO()) as out,
         ):
@@ -79,7 +94,6 @@ class LessonTests(unittest.TestCase):
                 calls.append(cell["id"])
                 exec("".join(cell["source"]), namespace)  # noqa: S102 - locally generated cells
                 if cell["id"] == "prediction":
-                    practice.assert_called_once_with([3, 0, 1, 1, 2, 2, 3, 0])
                     quiz.assert_called_once()
                     workshop.assert_not_called()
                     namespace["PREDICTION"] = "grpo"

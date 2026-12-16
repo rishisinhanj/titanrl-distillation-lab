@@ -70,11 +70,42 @@ After the original Vault Code filter control stopped early, we added a sensitivi
 
 The [cue study snapshot](https://github.com/rishisinhanj/titanrl-distillation-lab/tree/study-v2) fixes the code used to collect the follow-up benchmark. After analyzing both horizons, we made Race the default because it provided a finish time for both methods in all three pairs. We added a read-only exercise with saved replies to explain why one Quick run received zero credit. The study snapshot predates that exercise and opens in Quick mode. Its rehearsal switches to Race with `--race`. The live recipe, strict scoring, timing and evaluation puzzles are unchanged in the workshop. Changing the notebook or launcher changes the recorded workshop fingerprint.
 
-The [recorded workshop](https://github.com/rishisinhanj/titanrl-distillation-lab/tree/workshop-v1) predates the interactive lesson. The current notebook uses a saved group from that workshop for two coaching questions. Its prediction exercise compares exact solves at update 60, the point where distillation confirmed the primary milestone across the three Race benchmark pairs. We chose this illustration after inspecting the results. The original primary milestone, training recipes and raw data are unchanged.
+The [recorded workshop](https://github.com/rishisinhanj/titanrl-distillation-lab/tree/workshop-v1) predates the interactive lesson. The current notebook uses a saved group from that workshop for the interactive teacher feedback exercise. Its prediction exercise compares exact solves at update 60, the point where distillation confirmed the primary milestone across the three Race benchmark pairs. We chose this illustration after inspecting the results. The original primary milestone, training recipes and raw data are unchanged.
 
 ## Where the signal comes from
 
-### 1. Score one PIN
+### 1. Let the student generate the PIN
+
+In on-policy distillation, the student picks a token from its own distribution. Both the student and the frozen teacher then score that same choice given the puzzle and the preceding tokens. For the [recorded PIN](../results/prism-cue-300/workshop-1.json) `20384`, the third choice was `3`. Each model saw the puzzle and `20` when scoring that digit.
+
+### 2. Compute a signal for each token
+
+The [distillation code](https://github.com/rishisinhanj/torchtitan/blob/ee84f0de7d1695b6230baaff6cc0b0b0346e27db/torchtitan/rl/trainer/losses/on_policy_distillation.py) builds a new advantage per token. The workshop sets the game reward coefficient (`reward_advantage_coef`) to 0 and the teacher coefficient (`kl_coef`) to 1. Let $y_t$ be the token the student chose and $x_t$ the prompt plus earlier tokens.
+
+$$A_t = \ln p_{\text{teacher}}(y_t \mid x_t) - \ln p_{\text{student}}(y_t \mid x_t).$$
+
+The teacher signal is positive when the teacher assigned the sampled choice a higher probability. Equal probabilities give zero. Each choice has its own signal, even when all eight complete guesses tie.
+
+| Earlier digits | Student chose | Teacher log probability | Student log probability | Signal |
+| --- | --- | ---: | ---: | ---: |
+| `20` | `3` | −0.3930 | −0.8475 | +0.45 |
+| `203` | `8` | −10.2500 | −0.2519 | −10.00 |
+
+The signal reflects the teacher’s preference in that context. A teacher can also be wrong. TitanRL holds the signal fixed while computing gradients for the student.
+
+TitanRL overlaps sampling and training. Some rollouts can be a few updates older than the trainer. The notebook's token table rescores the original sampled token IDs using both initial checkpoints, so you can inspect this calculation without storing full trainer logits. It is an illustration on recorded responses. The aggregate reverse-KL metric in TitanRL uses capped importance weighting and can be noisy.
+
+### 3. See how the advantage affects one token
+
+Suppose the student that generated a digit assigned it probability 0.20 given the preceding digits. The student being trained now assigns it 0.26. The probability ratio is $\rho = 0.26/0.20 = 1.30$. This compares two student probabilities. The teacher influences the advantage. Only the two student probabilities enter this ratio.
+
+[TitanRL’s GRPO loss](https://github.com/rishisinhanj/torchtitan/blob/ee84f0de7d1695b6230baaff6cc0b0b0346e27db/torchtitan/rl/trainer/losses/grpo.py) uses a symmetric clip of 0.2. For an eligible token with advantage $A$, the [per-token loss](https://github.com/rishisinhanj/torchtitan/blob/ee84f0de7d1695b6230baaff6cc0b0b0346e27db/torchtitan/rl/trainer/losses/dapo.py) is
+
+$$L = -\min\left(\rho A, \operatorname{clip}(\rho, 0.8, 1.2) A\right).$$
+
+The optimizer minimizes this term together with terms for other tokens. For $A=+0.10$, increasing the ratio past 1.2 gives this term no further benefit. For $A=-0.10$, the same increase still hurts. A ratio below 0.8 reverses which sign gets clipped. The actual probability can move outside these bounds.
+
+### Baseline comparison · Score one PIN
 
 **Group Relative Policy Optimization (GRPO)** trains a policy, the model’s rule for choosing its next token. On each puzzle the student samples eight complete guesses. For a valid five-digit PIN, let $s$ be 1 for an exact solve or 0 otherwise, and $m$ the number of digits in the correct position. The [workshop recipe](../lab/recipe.py) weights exact success by 1 and progress by 0.5. [TitanRL’s rubric](https://github.com/rishisinhanj/torchtitan/blob/ee84f0de7d1695b6230baaff6cc0b0b0346e27db/torchtitan/rl/rollout/rubric.py) divides by the total weight.
 
@@ -82,7 +113,7 @@ $$r = \frac{s + 0.5(m/5)}{1.5}$$
 
 Three correct digits give $(0 + 0.5 \times 3/5) / 1.5 = 0.2$. A perfect answer gets both terms and earns 1. A malformed PIN earns zero. The evaluation chart counts only exact solves.
 
-### 2. Compare the eight guesses
+### Compare the eight guesses
 
 For guess $i$, subtract the average of all eight rewards, including its own. The result $A_i$ is its **advantage**.
 
@@ -99,26 +130,6 @@ In the practice group, the counts of matching digits are `[3, 0, 1, 1, 2, 2, 3, 
 Every eligible token in one answer gets the same advantage. A positive value encourages that choice after its prefix, a negative one discourages it, and zero contributes no reward gradient. This makes it possible to encourage a wrong digit inside a better-than-average guess.
 
 The pinned [advantage estimator](https://github.com/rishisinhanj/torchtitan/blob/ee84f0de7d1695b6230baaff6cc0b0b0346e27db/torchtitan/rl/rollout/advantage.py) uses a mean baseline. Standard-deviation normalization is optional in TitanRL. The workshop leaves it off. We keep tied groups in both methods for the matched comparison.
-
-### 3. See how the advantage affects one token
-
-Suppose the student that generated a digit assigned it probability 0.20 given the preceding digits. The student being trained now assigns it 0.26. The probability ratio is $\rho = 0.26/0.20 = 1.30$. This compares two student probabilities. The teacher plays no role in this ratio.
-
-[TitanRL’s GRPO loss](https://github.com/rishisinhanj/torchtitan/blob/ee84f0de7d1695b6230baaff6cc0b0b0346e27db/torchtitan/rl/trainer/losses/grpo.py) uses a symmetric clip of 0.2. For an eligible token with advantage $A$, the [per-token loss](https://github.com/rishisinhanj/torchtitan/blob/ee84f0de7d1695b6230baaff6cc0b0b0346e27db/torchtitan/rl/trainer/losses/dapo.py) is
-
-$$L = -\min\left(\rho A, \operatorname{clip}(\rho, 0.8, 1.2) A\right).$$
-
-The optimizer minimizes this term together with terms for other tokens. For $A=+0.10$, increasing the ratio past 1.2 gives this term no further benefit. For $A=-0.10$, the same increase still hurts. A ratio below 0.8 reverses which sign gets clipped. The actual probability can move outside these bounds.
-
-### 4. Replace the advantage with a teacher signal
-
-For pure on-policy distillation, the student still generates every guess. A frozen teacher scores the same token $y_t$ after the same prefix $x_t$. The [distillation code](https://github.com/rishisinhanj/torchtitan/blob/ee84f0de7d1695b6230baaff6cc0b0b0346e27db/torchtitan/rl/trainer/losses/on_policy_distillation.py) builds a new advantage per token. The workshop sets the game reward coefficient to 0 and the teacher coefficient to 1.
-
-$$A_t = \ln p_{\text{teacher}}(y_t \mid x_t) - \ln p_{\text{student}}(y_t \mid x_t).$$
-
-This value is held fixed when differentiating the same clipped loss. In the [recorded group](../results/prism-cue-300/workshop-1.json) all eight guesses earned zero. For the sampled PIN `20384`, the teacher encouraged `3` after `20` (about +0.45) and discouraged `8` after `203` (about −10.00). A teacher can also be wrong.
-
-TitanRL overlaps sampling and training. Some rollouts can be a few updates older than the trainer. The notebook's token table rescores the original sampled token IDs using both initial checkpoints, so you can inspect this calculation without storing full trainer logits. It is an illustration on recorded responses. The aggregate reverse-KL metric in TitanRL uses capped importance weighting and can be noisy.
 
 ## Reproduce
 

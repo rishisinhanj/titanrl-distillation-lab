@@ -1,8 +1,10 @@
-# Prism Lock · Can a small model crack the vault?
+# On-policy distillation · Teach a student to crack Prism Lock
 
 [Start the interactive lesson and train](Distillation_Lab.ipynb) · [See the short replay](results/prism-cue-300/example.ipynb) · [AMD setup](SETUP.md) · [Results](results/README.md) · [Experiment design](docs/experiment.md)
 
-After 60 training updates, **distillation solved 71.1% of unseen locks** and **GRPO solved 46.6%**. The distilled student led in all three paired runs on AMD Instinct MI355X GPUs.
+**Can a student learn from a PIN that never opened the lock?** In this lab, Qwen3‑1.7B tries its own answers. A larger Qwen3‑8B teacher scores each digit in context. Only the student’s weights change.
+
+After 60 training updates, **distillation solved 71.1% of unseen locks** and **GRPO solved 46.6%** on average. The distilled student led in all three paired runs on AMD Instinct MI355X GPUs.
 
 Can you beat the student? The scanner remembers which two digits belong to each pair of colors, but it lost their order. Use the five clue cards to recover the key and try a PIN.
 
@@ -10,11 +12,24 @@ Can you beat the student? The scanner remembers which two digits belong to each 
 
 [Open the short example](results/prism-cue-300/example.ipynb) on GitHub to see all three visuals without running a cell. To play in your browser, [download the interactive copy](docs/prism-lock.html) with GitHub’s **Download raw file** button and open it locally. No GPU or Python needed.
 
-## What did distillation change?
+## What did the teacher see?
 
-We trained two copies of **Qwen3‑1.7B** to solve at least 32 of 128 unseen locks on two consecutive checks. We checked every 20 training updates. GRPO learned from puzzle scores. On-policy distillation used feedback from a frozen **Qwen3‑8B** teacher on each token the student sampled.
+On a different puzzle, the student guessed `20384`. The whole PIN earned zero points. Look at what the teacher thought of two choices inside that same guess.
 
-**Distillation met the goal in 60 updates. GRPO needed 80.** That’s **25% fewer updates** in each of the three benchmark pairs. The chart compares both students at the update where distillation first met the goal.
+| Student’s choice | Student probability | Teacher probability | Signal |
+| --- | ---: | ---: | ---: |
+| Pick `3` after `20` | 42.8% | 67.5% | **+0.45** · Encourage |
+| Pick `8` after `203` | 77.7% | <0.1% | **−10.00** · Discourage |
+
+**On-policy** means the student learns from guesses it generated itself. **Distillation** means it learns from a teacher’s predictions. The teacher sees the same clues and earlier digits as the student. It can encourage a choice even when the full answer is wrong.
+
+Try selecting each digit in [the lesson](Distillation_Lab.ipynb). The bars show probabilities from rescoring a [recorded attempt](results/prism-cue-300/workshop-1.json) with the original checkpoints.
+
+## How much did the student learn?
+
+We compared the distilled student with a copy of the same starting model trained from game scores using GRPO. We checked every 20 updates. The goal was to solve at least 32 of 128 unseen locks twice in a row.
+
+**Distillation confirmed the goal in 60 updates. GRPO needed 80.** That’s **25% fewer updates** in each of the three benchmark pairs. The chart compares both students at the update where distillation first met the goal.
 
 ![After 60 updates, distillation solved 100, 82 and 91 of 128 locks across the three seeds. GRPO solved 55, 45 and 79.](results/prism-cue-300/early-learning.png)
 
@@ -34,8 +49,8 @@ tools/start_lab.sh
 Open [Distillation_Lab.ipynb](Distillation_Lab.ipynb) in JupyterLab. Use Shift+Enter one cell at a time.
 
 1. **Play.** Solve the opening vault, enter `YOUR_ANSWER` and check which digits matched.
-2. **Try GRPO.** Keep guess A fixed and let guess H open the lock. See why a three-digit match can go from above average to below average.
-3. **Coach.** Answer two questions about tied guesses and teacher feedback, then predict who will solve more puzzles after 60 updates.
+2. **Inspect the teacher’s feedback.** Select a digit in the student’s PIN. Compare each model’s probability and watch how the signal changes from one digit to the next.
+3. **Predict.** Will that feedback help the student solve more puzzles after 60 updates? Open the optional GRPO scorecard to see how the baseline learns.
 4. **Train.** Run the GPU checks, preview both models and train first with GRPO, then with on-policy distillation. Each run starts from the same student checkpoint.
 5. **Check your prediction.** See your own update-60 scores, inspect a sampled token and try a fresh puzzle against the trained students.
 
@@ -49,35 +64,20 @@ Choose a mode in the first cell.
 
 Two [earlier end-to-end workshop runs](results/README.md#recorded-workshop) with the same training recipe took **17 min 54 s and 17 min 44 s** on the prepared eight-GPU node. That includes the GPU checks, both training runs, exports, token exercise and final replay. Allow extra time for your guesses and discussion. The Docker build and model downloads happen before the session.
 
-## How the students learn
+## How does the student update?
 
-**Group Relative Policy Optimization (GRPO)** compares guesses on the same puzzle. This lab subtracts the group’s average reward from each guess’s reward. The difference is called the **advantage**. The notebook’s practice scorecard lets you change the group while holding one guess fixed.
-
-| Guess A has 3 of 5 digits right | Reward | Group average | Advantage |
-| --- | ---: | ---: | ---: |
-| Original practice group | 0.200 | 0.100 | +0.100 |
-| Only guess H changes to a full solve | 0.200 | 0.225 | −0.025 |
-| All eight guesses have three matches | 0.200 | 0.200 | 0.000 |
-
-A positive advantage encourages all the sampled digits in that guess, even the wrong ones. A teacher can evaluate each digit separately. [Work through the reward, advantage and clipped loss.](docs/experiment.md#where-the-signal-comes-from)
+The [distillation recipe](lab/recipe.py) sets `kl_coef=1.0` and `reward_advantage_coef=0.0`. At each sampled token the student gets the teacher’s log probability minus its own. The game still checks exact solves so we can evaluate learning.
 
 <details>
-<summary>How can a teacher help when every attempt ties?</summary>
+<summary>How does the GRPO baseline differ?</summary>
 
-In the [visual replay](results/prism-cue-300/example.ipynb), all eight attempts in one group earned zero reward. GRPO’s relative reward signal was zero for each attempt. Look at the distilled student’s sampled PIN, `20384`.
+Group Relative Policy Optimization (GRPO) compares whole guesses on the same puzzle. Each sampled token in a guess shares its reward minus the group’s average reward. All eight attempts in the recorded group earned zero, so the baseline had no relative reward signal. The optional scorecard lets you change one guess and see what happens to the rest.
 
-After the prefix `20`, the student gave the next digit `3` about **43%** probability. The teacher gave it **68%**. Subtract the student’s log probability from the teacher’s and you get **+0.45**. Now try the fourth digit. The teacher assigned far less probability to the digit `8`, giving a signal of **−10.00**. One answer contains both kinds of feedback.
-
-The example rescores actual sampled token IDs with the initial checkpoints. The live update also accounts for how old the sampled response is.
+We [keep tied groups for both methods](results/README.md#what-happens-when-grpo-drops-tied-groups). Both runs start with the same weights and seeded puzzle stream. Each generates its own attempts, and asynchronous scheduling can change which ones reach each update.
 
 </details>
 
-- **Exact solves** count only correct answers to the same 128 held-out puzzles. A single wrong digit keeps the vault locked.
-- **GRPO** awards partial credit for digits in the correct position. When all eight attempts tie, the group gives no relative reward signal.
-- **On-policy distillation** uses the difference between the teacher and student log probabilities on tokens the student sampled. The task score is still recorded, with zero weight in this update.
-- **Two clocks** show learning by optimizer step and elapsed minutes. Model loading and evaluation count toward elapsed time. The teacher costs an extra forward pass, so fewer steps can still take longer.
-
-The two live runs start from the same student weights, use the same seeded stream of training puzzles and [keep equal-reward groups in both arms](results/README.md#what-happens-when-grpo-drops-tied-groups). Asynchronous sampling can change which attempts reach each update. Both runs face the same 128 evaluation puzzles. Each model generates its own attempts. The comparison cell replays actual TitanRL evaluation responses. The final challenge uses the exported weights with Transformers, where greedy choices can differ slightly from TitanRL.
+[Follow the math](docs/experiment.md#where-the-signal-comes-from) from teacher probabilities to the clipped loss. Live evaluation uses TitanRL. The final challenge uses the exported models with Transformers, where greedy choices can differ slightly.
 
 ## Pick another mission
 

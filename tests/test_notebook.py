@@ -87,10 +87,12 @@ class NotebookTests(unittest.TestCase):
                     self.assertNotEqual(
                         namespace["puzzle"]["id"], namespace["challenge"]["id"]
                     )
-                    self.assertEqual(display.display.call_count, 4)
+                    self.assertEqual(display.display.call_count, 3)
                     panels = [call.args[0] for call in display.display.call_args_list]
-                    self.assertIn("One lock, eight guesses", panels[1])
-                    self.assertIn("Coach the student", panels[2])
+                    self.assertLess(
+                        panels[1].index("Inside the student’s guess"),
+                        panels[1].index("One lock, eight guesses"),
+                    )
 
 
 if __name__ == "__main__":
