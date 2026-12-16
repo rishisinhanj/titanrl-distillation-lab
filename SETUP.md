@@ -74,6 +74,6 @@ The launch helper sets the Docker devices, host networking, shared memory, and l
 
 ## Verification
 
-Run `tools/start_lab.sh rehearse` on a prepared host to execute the notebook from top to bottom with its default settings. This creates a new run and writes an executed notebook, source hash and duration under `runs/rehearsal-*`. It checks for both completed training runs and the final replay, and fails if the run exceeds 50 minutes. Leave the rest of the hour for solving puzzles and discussing the results.
+Run `tools/start_lab.sh rehearse` on a prepared host to execute the notebook from top to bottom with its default settings. This creates a new run and writes an executed notebook, source hash and duration under `runs/rehearsal-*`. It checks for both completed training runs and the final replay, and fails if the run exceeds 50 minutes. Leave the rest of the hour for solving puzzles and discussing the results. To rehearse Race, use `tools/start_lab.sh rehearse --race`. This changes only `RUN_MODE` in the copy executed by the test.
 
 The launcher starts each training arm in its own process. If a cell stops, read the last lines of its named log before retrying it. The notebook preserves the failed arm in a separate folder. Rerunning the entire setup cell creates a fresh pair. A runtime error and a completed run that falls short of the target are different outcomes.

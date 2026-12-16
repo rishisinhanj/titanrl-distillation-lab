@@ -56,8 +56,8 @@ def make_notebook(task="prism"):
             Choose one mode before you start training.
 
             - **Quick** gives each student 100 updates. Look for the first signs of learning.
-            - **Race** gives each student 300 updates. Which one solves at least 32 of
-              128 unseen puzzles first? Does it still lead at the end?
+            - **Race** gives each student 300 updates. In Prism Lock, which one
+              solves at least 32 of 128 unseen locks first? Does it still lead at the end?
 
             For live training, follow the repository's AMD setup instructions and
             select the Python kernel from that environment.
@@ -71,8 +71,8 @@ def make_notebook(task="prism"):
 
             # Change these settings here, then rerun the cells below.
             # Prism Lock ("prism"), Vault Code ("keypad"), Midnight Vault ("night"),
-            # Treasure Sweep ("loot"),
-            # Vault Run ("vault"), Monster Match ("monster"), or Cipher Heist ("cipher").
+            # Treasure Sweep ("loot"), Vault Run ("vault"), Monster Match ("monster"),
+            # or Cipher Heist ("cipher").
             TASK = "{task}"
             RUN_MODE = "quick"  # Change to "race" for the longer comparison.
             SEED = 42
@@ -90,8 +90,8 @@ def make_notebook(task="prism"):
             """
             ## 1. Play a round
 
-            Follow the mission brief in the next cell. Try to solve it before
-            opening the hint. Keep any leading zero when you enter a PIN.
+            Follow the mission brief in the next cell. In Prism Lock, try to solve it
+            before opening the hint. Keep any leading zero when you enter a PIN.
 
             For another round, change `PUZZLE_INDEX` and rerun the settings and puzzle cells.
             """,

@@ -23,9 +23,9 @@ Open `Distillation_Lab.ipynb` in JupyterLab. Run the settings cell, solve the fi
 
 ## What to look for
 
-Play first, then predict which model will solve more locks. Watch the two curves at 20, 40 and 60 updates. Compare the time spent loading models with the time spent learning. Can you find a group where the eight scores tie, even though the teacher strongly disagrees with one digit?
+Play first, then predict which model will solve more locks. Watch the two curves at 20, 40 and 60 updates. See how long it took to finish the initial evaluation, then compare the elapsed times at later checks. Can you find a group where the eight scores tie, even though the teacher strongly disagrees with one digit?
 
-In the [first live Prism Lock rehearsal](results/prism/rehearsal-1.json) both starting models solved 5 of 128 held-out locks. The GRPO student finished at 10, and the distilled student finished at 74. The [worked example](results/prism/example.ipynb) contains the actual training curves and the final replay. Results vary between runs.
+In the [first live Prism Lock rehearsal](results/prism/rehearsal-1.json) both starting models solved 5 of 128 held-out locks. The GRPO student finished at 10, and the distilled student finished at 74. The [worked example](results/prism/example.ipynb) preserves that 100-update run from before the mode selector was added, including its training curves and final replay. Results vary between runs.
 
 <details>
 <summary>Try the math from the worked example</summary>
