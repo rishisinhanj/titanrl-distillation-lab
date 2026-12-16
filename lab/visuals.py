@@ -56,16 +56,37 @@ _STYLE = """
 .titan-lab .lab-model-prompt pre{margin:8px 0 0;white-space:pre-wrap;overflow-wrap:anywhere;color:#d9e7fc}
 .titan-lab.lab-night .lab-head{background:linear-gradient(120deg,#20274b,#37274f)}
 .titan-lab.lab-night .lab-sequence{grid-template-columns:repeat(3,minmax(0,1fr))}
+.titan-lab.lab-prism .lab-head{background:linear-gradient(112deg,#153242,#2c214d)}
+.titan-lab.lab-prism .lab-head svg{flex:none}
+.titan-lab.lab-prism .lab-body{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:24px}
+.titan-lab.lab-prism .lab-prism-note{margin:4px 0 12px;color:#c4d8f6}
+.titan-lab.lab-prism .lab-prism-clues{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+  list-style:none;gap:8px;margin:0;padding:0}
+.titan-lab.lab-prism .lab-prism-card{display:grid;gap:5px;padding:8px 10px;min-width:0;
+  background:#19263c;border:1px solid #46678e;border-radius:10px}
+.titan-lab.lab-prism .lab-prism-number{color:#c4d8f6;font-size:11px;font-weight:650}
+.titan-lab.lab-prism .lab-prism-colors{display:flex;flex-wrap:wrap;column-gap:8px;row-gap:2px}
+.titan-lab.lab-prism .lab-prism-color{display:inline-flex;align-items:center;gap:4px;
+  color:#f5f8ff;font-size:12px;font-weight:600}
+.titan-lab.lab-prism .lab-prism-color .lab-swatch{width:11px;height:11px;margin:0}
+.titan-lab.lab-prism .lab-prism-pair{width:fit-content;background:#30274a;color:#eadbff;
+  border:1px solid #705c92;border-radius:5px;padding:2px 6px;font:700 14px/1.25 ui-monospace,monospace}
+.titan-lab.lab-prism .lab-sequence{grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);grid-template-columns:none}
+.titan-lab.lab-prism .lab-prism-hint p{margin-top:5px;color:#d9e7fc}
 @media(max-width:650px){
   .titan-lab .lab-body{grid-template-columns:1fr}
+  .titan-lab.lab-prism .lab-body{grid-template-columns:minmax(0,1fr);gap:20px}
 }
 @media(max-width:400px){
   .titan-lab .lab-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .titan-lab.lab-prism .lab-body{padding:16px}
+  .titan-lab.lab-prism .lab-sequence{grid-auto-flow:row;grid-template-columns:repeat(3,minmax(0,1fr))}
 }
 </style>
 """
 
 _TITLES = {
+    "prism": "Prism Lock",
     "keypad": "Vault Code",
     "night": "Midnight Vault",
     "loot": "Treasure Sweep",
@@ -74,6 +95,7 @@ _TITLES = {
     "cipher": "Cipher Heist",
 }
 _DESCRIPTIONS = {
+    "prism": "Crack the vault by piecing together its scrambled clues.",
     "keypad": "Read the color sequence and unlock a seven-digit PIN.",
     "night": "Unlock a nine-digit PIN where colors can repeat.",
     "loot": "Sweep the gold chests and collect their digits.",
@@ -148,6 +170,18 @@ _NIGHT_ICON = """
 </svg>
 """
 
+_PRISM_ICON = """
+<svg aria-hidden="true" viewBox="0 0 60 60" width="58" height="58">
+ <rect x="3" y="3" width="54" height="54" rx="13" fill="#292849" stroke="#d2b8ff" stroke-width="2"/>
+ <path d="M9 31h13" stroke="#eef9ff" stroke-width="2.5" stroke-linecap="round"/>
+ <path d="m34 29 17-9" stroke="#ef8fac" stroke-width="2.5" stroke-linecap="round"/>
+ <path d="m35 32 16-1" stroke="#ffdb80" stroke-width="2.5" stroke-linecap="round"/>
+ <path d="m37 35 14 7" stroke="#87e5d5" stroke-width="2.5" stroke-linecap="round"/>
+ <path d="m29 14 13 28H15Z" fill="#ba9bf4" fill-opacity=".24" stroke="#e1ceff" stroke-width="2"
+  stroke-linejoin="round"/>
+</svg>
+"""
+
 _LOOT_ICON = """
 <svg aria-hidden="true" viewBox="0 0 60 60" width="58" height="58">
  <rect x="3" y="3" width="54" height="54" rx="13" fill="#453844" stroke="#ffe0a2" stroke-width="2"/>
@@ -160,6 +194,7 @@ _LOOT_ICON = """
 """
 
 _ICONS = {
+    "prism": _PRISM_ICON,
     "keypad": _KEYPAD_ICON,
     "night": _NIGHT_ICON,
     "loot": _LOOT_ICON,
@@ -293,31 +328,64 @@ def _cipher_art(metadata):
     )
 
 
-def _color_tile(color, caption, position=None):
+def _swatch(color):
     swatch = _COLOR_SWATCHES.get(str(color).lower(), "#9dc8d1")
+    return (
+        f'<span class="lab-swatch" aria-hidden="true" style="--swatch:{swatch}"></span>'
+    )
+
+
+def _color_tile(color, caption, position=None):
     index = f'<span class="lab-index">{position}</span>' if position is not None else ""
     return (
-        '<li class="lab-cell">'
-        f'{index}<span class="lab-swatch" aria-hidden="true" style="--swatch:{swatch}"></span>'
+        f'<li class="lab-cell">{index}{_swatch(color)}'
         f"<span>{_text(str(color).title())}</span>{caption}</li>"
+    )
+
+
+def _color_sequence(colors):
+    tiles = "".join(
+        _color_tile(color, "", position)
+        for position, color in enumerate(colors, start=1)
+    )
+    return (
+        '<h3>Color sequence</h3><ol class="lab-grid lab-sequence" aria-label="Color sequence">'
+        f"{tiles}</ol>"
     )
 
 
 def _keypad_art(metadata):
     if not metadata.get("key") or not metadata.get("sequence"):
         return '<p class="lab-muted">The color key and sequence are in the puzzle prompt.</p>'
-    sequence = "".join(
-        _color_tile(color, "", position)
-        for position, color in enumerate(metadata["sequence"], start=1)
-    )
     color_key = "".join(
         _color_tile(color, f"<b>{_text(digit)}</b>")
         for color, digit in sorted(metadata["key"].items())
     )
     return (
-        '<h3>Color sequence</h3><ol class="lab-grid lab-sequence" aria-label="Color sequence">'
-        f"{sequence}</ol><h3>Color key</h3>"
+        f"{_color_sequence(metadata['sequence'])}<h3>Color key</h3>"
         f'<ul class="lab-grid" aria-label="Color key">{color_key}</ul>'
+    )
+
+
+def _prism_art(clues):
+    cards = []
+    for position, clue in enumerate(clues, start=1):
+        colors = "".join(
+            f'<span class="lab-prism-color">{_swatch(color)}{_text(str(color).title())}</span>'
+            for color in clue["colors"]
+        )
+        digits = ", ".join(map(_text, clue["digits"]))
+        cards.append(
+            f'<li class="lab-prism-card"><span class="lab-prism-number">Clue {position}</span>'
+            f'<div class="lab-prism-colors">{colors}</div>'
+            f'<span class="lab-prism-pair">{{{digits}}}</span></li>'
+        )
+    return (
+        '<h3>Clue cards</h3><p class="lab-prism-note">'
+        "Each card gives a pair of colors and their two digits in scrambled order.</p>"
+        f'<ol class="lab-prism-clues" aria-label="Clue cards">{"".join(cards)}</ol>'
+        '<details class="lab-model-prompt lab-prism-hint"><summary>Need a hint?</summary>'
+        "<p>Find the two clues that name a color. The digit they share belongs to that color.</p></details>"
     )
 
 
@@ -374,6 +442,7 @@ def _pin_slots(length, result=None):
 
 
 _CODE_INSTRUCTIONS = {
+    "prism": "Use the clues to find each color’s digit, then follow the numbered sequence.",
     "keypad": "Replace each color in the sequence with its digit from the key. Read the sequence in numbered order.",
     "night": "Read the colors in numbered order and look up each digit. If a color repeats, enter its digit each time.",
     "loot": "Read the numbered chests in order. Keep each GOLD digit and skip every STONE chest.",
@@ -420,6 +489,8 @@ def round_html(puzzle, response=None, label="Your turn"):
     uses_color_key = task in ("keypad", "night")
     if uses_color_key:
         artwork = _keypad_art(metadata)
+    elif task == "prism":
+        artwork = _prism_art(metadata.get("clues", []))
     elif task == "loot":
         artwork = _chest_art(metadata)
     elif task == "vault":
@@ -433,9 +504,12 @@ def round_html(puzzle, response=None, label="Your turn"):
     prompt = _text(puzzle["prompt"])
     if task in _CODE_INSTRUCTIONS:
         length = metadata.get("length", 7)
-        slot_heading = "Your PIN" if uses_color_key else "Collected digits"
+        slot_heading = "Collected digits" if task == "loot" else "Your PIN"
+        sequence = (
+            _color_sequence(metadata.get("sequence", [])) if task == "prism" else ""
+        )
         mission = (
-            f"<h3>{slot_heading}</h3>{_pin_slots(length, result)}"
+            f"{sequence}<h3>{slot_heading}</h3>{_pin_slots(length, result)}"
             f'<p class="lab-format">{_CODE_INSTRUCTIONS[task]} '
             f"Enter {length} digits together, including any leading zero.</p>"
             '<details class="lab-model-prompt"><summary>Exact model prompt</summary>'
@@ -465,7 +539,7 @@ def round_html(puzzle, response=None, label="Your turn"):
     title = _TITLES.get(task, task)
     subtitle = _DESCRIPTIONS.get(task, "")
     icon = _ICONS.get(task, _VAULT_ICON)
-    panel = "titan-lab lab-night" if task == "night" else "titan-lab"
+    panel = f"titan-lab lab-{task}" if task in ("night", "prism") else "titan-lab"
     return (
         f'{_STYLE}<article class="{panel}"><header class="lab-head">{icon}'
         f"<div><h2>{_text(label)} · {_text(title)}</h2>"

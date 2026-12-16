@@ -92,6 +92,41 @@ class TestVisuals(TestCase):
         self.assertIn('aria-label="Slot 9: 1, match"', scored)
         self.assertNotIn(puzzle["answer"], scored)
 
+    def test_prism_lock_groups_scrambled_clues_and_hides_the_pin(self):
+        puzzle = {
+            "task": "prism",
+            "prompt": "Use the clue cards to open the Prism Lock.",
+            "answer": "07418",
+            "metadata": {
+                "family": "07418",
+                "length": 5,
+                "clues": [
+                    {"colors": ["red", "blue"], "digits": ["1", "7"]},
+                    {"colors": ["blue", "yellow"], "digits": ["4", "1"]},
+                    {"colors": ["yellow", "orange"], "digits": ["4", "0"]},
+                    {"colors": ["orange", "purple"], "digits": ["8", "0"]},
+                    {"colors": ["purple", "red"], "digits": ["8", "7"]},
+                ],
+                "sequence": ["orange", "red", "yellow", "blue", "purple"],
+            },
+        }
+        panel = round_html(puzzle)
+        self.assertIn("Prism Lock", panel)
+        self.assertIn("their two digits in scrambled order", panel)
+        self.assertEqual(panel.count('class="lab-prism-card"'), 5)
+        self.assertIn('class="lab-prism-pair">{1, 7}</span>', panel)
+        self.assertIn("Need a hint?", panel)
+        self.assertIn('aria-label="Color sequence"', panel)
+        self.assertEqual(panel.count(">Empty</span>"), 5)
+        self.assertNotIn(puzzle["answer"], panel)
+
+        scored = round_html(puzzle, "07419")
+        self.assertIn("4 of 5 digits matched", scored)
+        self.assertEqual(scored.count('class="lab-cell lab-hit"'), 4)
+        self.assertIn('aria-label="Slot 1: 0, match"', scored)
+        self.assertIn('aria-label="Slot 5: 9, miss"', scored)
+        self.assertNotIn(puzzle["answer"], scored)
+
     def test_cipher_does_not_reveal_plaintext(self):
         puzzle = {
             "task": "cipher",

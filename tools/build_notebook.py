@@ -29,6 +29,7 @@ def code(cell_id, source):
 
 
 MISSIONS = {
+    "prism": "Prism Lock",
     "keypad": "Vault Code",
     "night": "Midnight Vault",
     "loot": "Treasure Sweep",
@@ -38,19 +39,19 @@ MISSIONS = {
 }
 
 
-def make_notebook(task="keypad"):
+def make_notebook(task="prism"):
     cells = [
         markdown(
             "start",
             f"""
-            # Distillation Lab
+            # Can you beat the student?
 
-            Play a round of **{MISSIONS[task]}** yourself. Then train the same starting student twice
-            on AMD GPUs and see what changes when it learns from a teacher.
+            Your mission is **{MISSIONS[task]}**. Solve a puzzle yourself, then watch two
+            copies of the same small model learn to solve it on AMD GPUs. One gets
+            game scores. One gets advice from a larger model on each token it tries.
 
             **Start here.** Run the settings cell and the **Play a round** cell with
-            Shift+Enter. Type your answer into
-            `YOUR_ANSWER` and run that cell to see what worked.
+            Shift+Enter. Type your guess into `YOUR_ANSWER` and run the cell to check it.
 
             For live training, follow the repository's AMD setup instructions and
             select the Python kernel from that environment.
@@ -63,7 +64,8 @@ def make_notebook(task="keypad"):
             from lab.visuals import display_lab_header, display_round
 
             # Change these settings here, then rerun the cells below.
-            # Vault Code ("keypad"), Midnight Vault ("night"), Treasure Sweep ("loot"),
+            # Prism Lock ("prism"), Vault Code ("keypad"), Midnight Vault ("night"),
+            # Treasure Sweep ("loot"),
             # Vault Run ("vault"), Monster Match ("monster"), or Cipher Heist ("cipher").
             TASK = "{task}"
             SEED = 42
@@ -78,16 +80,9 @@ def make_notebook(task="keypad"):
             """
             ## 1. Play a round
 
-            | Game | What to enter |
-            | --- | --- |
-            | **Vault Code** | Look up the digit for each color and enter all seven digits in order |
-            | **Midnight Vault** | Enter nine digits in numbered order. A color can appear more than once. |
-            | **Treasure Sweep** | Keep the digits on GOLD chests in order and skip STONE chests |
-            | **Vault Run** | A string of U, D, L, and R moves within the budget |
-            | **Monster Match** | One letter from A to D |
-            | **Cipher Heist** | The exact decoded phrase. Generated phrases can sound unusual. |
+            Follow the mission brief in the next cell. Try to solve it before
+            opening the hint. Keep any leading zero when you enter a PIN.
 
-            Follow the mission brief, submit an answer, and use the feedback to try again.
             For another round, change `PUZZLE_INDEX` and rerun the settings and puzzle cells.
             """,
         ),
@@ -157,8 +152,8 @@ def make_notebook(task="keypad"):
             group’s average reward gets a positive reward advantage. A group
             whose rewards are all equal supplies zero reward advantage.
 
-            In the three PIN games, GRPO gets partial credit for matching digits.
-            In Vault Code, a PIN with six correct digits earns the same reward
+            In the PIN games, GRPO gets partial credit for matching digits.
+            In Prism Lock, a PIN with four correct digits earns the same reward
             regardless of which digit was wrong. The chart counts only exact solves.
             Can you predict what happens if all eight attempts tie?
             """,
@@ -199,12 +194,10 @@ def make_notebook(task="keypad"):
             ## 5. Compare the runs
 
             Compare exact solves for the original student and both trained students
-            on the same held-out puzzles. In Vault Code, watch for 25% exact solves
-            and then 50%. Each milestone needs two checks in a row. The time shown
+            on the same held-out puzzles. In Prism Lock and Vault Code, watch for 25%\n            and 50% exact solves. Each milestone needs two checks in a row. The time shown
             is the second check, including model startup and evaluation.
 
-            Then inspect the token feedback. Can you
-            find a token the teacher would boost and one it would discourage?
+            Then inspect the token feedback. Can you find a token the teacher\n            would boost and one it would discourage?
             The trace replays the sampled token IDs with the original student and
             teacher. It illustrates the calculation. The live trainer can be a few
             updates ahead of the model that generated the attempt. The reward
@@ -287,6 +280,29 @@ def make_notebook(task="keypad"):
                 lab.challenge(challenge)
             """,
         ),
+        markdown(
+            "more-games",
+            """
+            ## Want another round?
+
+            Change `CHALLENGE_INDEX` above to play again with both trained students.
+            To try a different game, set `TASK` at the top and rerun from there.
+            Set `RUN_GPU = False` to try all the games without more training.
+
+            | Setting | Mission |
+            | --- | --- |
+            | `prism` | **Prism Lock** · Deduce a five-digit key from scrambled pairs |
+            | `keypad` | **Vault Code** · Match seven colors to digits using a visible key |
+            | `night` | **Midnight Vault** · Track a nine-digit sequence with repeats |
+            | `loot` | **Treasure Sweep** · Collect the digits on the gold chests |
+            | `monster` | **Monster Match** · Choose the strongest move |
+            | `vault` | **Vault Run** · Collect a key and escape a maze |
+            | `cipher` | **Cipher Heist** · Decode a secret message |
+
+            Vault Run and Cipher Heist challenge even the teacher. Try them to explore
+            what happens when the mentor also struggles.
+            """,
+        ),
     ]
     return {
         "cells": cells,
@@ -305,7 +321,7 @@ def make_notebook(task="keypad"):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--task", choices=MISSIONS, default="keypad")
+    parser.add_argument("--task", choices=MISSIONS, default="prism")
     path = ROOT / "Distillation_Lab.ipynb"
     path.write_text(
         json.dumps(

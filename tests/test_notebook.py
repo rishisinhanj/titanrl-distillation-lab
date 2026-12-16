@@ -13,7 +13,7 @@ from unittest.mock import Mock, patch
 from tools.build_notebook import MISSIONS, make_notebook
 
 ROOT = Path(__file__).resolve().parents[1]
-SELECTIONS = ("keypad", "night", "loot", "vault", "monster", "cipher")
+SELECTIONS = ("prism", "keypad", "night", "loot", "vault", "monster", "cipher")
 
 
 class NotebookTests(unittest.TestCase):
