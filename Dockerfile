@@ -141,6 +141,14 @@ ENTRYPOINT []
 CMD ["jupyter", "lab", "--ServerApp.ip=127.0.0.1", "--ServerApp.root_dir=/workspace", "--no-browser", "--allow-root"]
 
 FROM rocm-runtime AS standalone
+# The public base points its venv at a uv interpreter inside /root. Relocate
+# just that interpreter so a host UID can run it without access to /root.
+RUN prefix="$(python3 -c 'import sys; print(sys.base_prefix)')" \
+    && case "$prefix" in /root/*) \
+         cp -a "$prefix" /opt/lab-cpython \
+         && ln -sfn "/opt/lab-cpython/bin/$(basename "$(readlink -f /opt/python/bin/python)")" /opt/python/bin/python \
+         && sed -i 's|^home = .*|home = /opt/lab-cpython/bin|' /opt/python/pyvenv.cfg ;; \
+       esac
 RUN rm -rf /opt/torchtitan
 COPY --from=source /opt/torchtitan /opt/torchtitan
 WORKDIR /workspace
@@ -154,5 +162,8 @@ RUN python3 tools/patch_rocm.py /opt/torchtitan \
        'nbclient==0.11.0' 'nbformat==5.11.1' 'matplotlib==3.11.2' \
     && python3 -c "import torch, vllm._C, monarch.rdma, torchstore; import lab.recipe; assert torch.version.hip, torch.__version__" \
     && ! python3 -m pip show --quiet triton
+USER 65534:65534
+RUN HOME=/tmp python3 -c "import sys, torch, jupyterlab; assert sys.prefix == '/opt/python' and torch.version.hip"
+USER root
 ENTRYPOINT []
 CMD ["jupyter", "lab", "--ServerApp.ip=127.0.0.1", "--ServerApp.root_dir=/workspace", "--no-browser", "--allow-root"]
