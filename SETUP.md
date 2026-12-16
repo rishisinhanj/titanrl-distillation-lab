@@ -4,7 +4,7 @@ Prepare the environment and checkpoints before starting the workshop clock. The 
 
 ## 1. Prepare the host
 
-- Use a Linux MI355X host with the AMD GPU driver, a working Docker daemon, and `iproute2` on the host. The user running Docker needs access to `/dev/kfd` and the GPU render devices.
+- Use a Linux MI355X host with the AMD GPU driver, a rootful Docker daemon with host networking, and `iproute2` on the host. The launcher runs the container as your host user. That user needs access to `/dev/kfd` and the GPU render devices.
 - Set aside at least 30 GB for the two model snapshots and additional space for run logs and checkpoint exports. The standalone source build needs substantially more disk space for ROCm, dependency sources, and intermediate build layers.
 - Open a shell in the lab repository root. Run only one lab training session per allocation.
 
@@ -52,7 +52,7 @@ tools/start_lab.sh preflight
 tools/start_lab.sh
 ```
 
-Preflight checks visible GPUs, model files, matching teacher and student tokenizer vocabularies, and both recipe configs. Start opens JupyterLab on `127.0.0.1:8888` with its generated token. Open `Distillation_Lab.ipynb` and execute the cells in order. Run outputs persist under `./runs` by default.
+Preflight checks visible GPUs, SHA-256 hashes for weights and tokenizer/config files, matching teacher and student token IDs, and both recipe configs. It reads both snapshots, so a local SSD helps. The launcher mounts your current checkout at `/workspace`. Keep this checkout fixed while running a comparison. The preflight manifest records a fingerprint of the mounted source, resolved package versions and snapshot revisions. Start opens JupyterLab on `127.0.0.1:8888` with its generated token. Open `Distillation_Lab.ipynb` and execute the cells in order. Run outputs persist under `./runs` by default.
 
 For a remote host, run the following command from your own machine. Change `USER@HOST` to your SSH destination.
 

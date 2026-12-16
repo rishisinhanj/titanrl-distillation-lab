@@ -11,10 +11,13 @@ from nbclient import NotebookClient
 
 def run():
     start = time.monotonic()
+    from lab.check import source_digest
+
     root = Path(__file__).resolve().parents[1]
     out = Path(os.getenv("LAB_RUNS", root / "runs"))
     out.mkdir(exist_ok=True, parents=True)
     session = Path(tempfile.mkdtemp(prefix="rehearsal-", dir=out))
+    (session / "source.sha256").write_text(source_digest() + "\n")
     nb = nbformat.read(root / "Distillation_Lab.ipynb", as_version=4)
     nbformat.validate(nb)
     print("Notebook diagnostics:", session, flush=True)

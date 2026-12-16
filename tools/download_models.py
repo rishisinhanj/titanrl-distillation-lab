@@ -6,8 +6,6 @@ import json
 import os
 from pathlib import Path
 
-from huggingface_hub import snapshot_download
-
 MODELS = {
     "Qwen/Qwen3-1.7B": "70d244cc86ccca08cf5af4e1e306ecf908b1ad5e",
     "Qwen/Qwen3-8B": "b968826d9c46dd6066d109eabc6255188de91218",
@@ -31,6 +29,8 @@ def verify_files(snapshot):
 
 
 def stage_models(root):
+    from huggingface_hub import snapshot_download
+
     root.mkdir(parents=True, exist_ok=True)
     for repository, revision in MODELS.items():
         destination = root / repository.rsplit("/", 1)[1]
