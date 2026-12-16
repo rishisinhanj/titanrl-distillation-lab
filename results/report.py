@@ -106,14 +106,60 @@ def describe(pairs):
             name,
             f"mean final {mean(r['validation'][-1]['solved'] / 128 for r in runs):.1%}",
         )
-        for mark in ("25%", "50%"):
-            records = [r["milestones"][mark] for r in runs]
-            if all(
-                r["confirmed_s"] is not None and not r["met_at_start"] for r in records
-            ):
-                print(mark, f"median {median(r['confirmed_s'] for r in records):.1f}s")
-            else:
-                print(mark, "no all-seed time summary")
+    for mark in ("25%", "50%"):
+        deltas = [paired_delta(pair, mark) for pair in pairs]
+        for pair, delta in zip(pairs, deltas, strict=True):
+            print(
+                pair["seed"],
+                mark,
+                "GRPO minus distillation",
+                f"{delta:+.1f}s" if delta is not None else "no paired time",
+            )
+        if None not in deltas:
+            print(mark, f"median paired difference {median(deltas):+.1f}s")
+        else:
+            print(
+                mark,
+                f"{len(pairs) - deltas.count(None)}/{len(pairs)} comparable pairs. No all-seed speed estimate.",
+            )
+
+
+def paired_delta(pair, mark):
+    """Return positive seconds when distillation is faster. Require two observed times."""
+    grpo, opd = (pair["arms"][arm]["milestones"][mark] for arm in ("grpo", "opd"))
+    if any(p["met_at_start"] or p["confirmed_s"] is None for p in (grpo, opd)):
+        return None
+    return grpo["confirmed_s"] - opd["confirmed_s"]
+
+
+def load_pairs(folder):
+    """Read either the original benchmark tree or this repository's compact copy."""
+    pairs = []
+    for seed in (42, 43, 44):
+        files = [
+            path
+            for path in (
+                folder / f"seed-{seed}.json",
+                folder / f"keypad-{seed}/pair.json",
+                folder / f"prism-{seed}/pair.json",
+            )
+            if path.is_file()
+        ]
+        if not files:
+            print(f"Seed {seed} has no recorded run")
+            continue
+        require(len(files) == 1, f"Ambiguous records for seed {seed}")
+        pair = json.loads(files[0].read_text())
+        require(
+            not pair["filter_control"] and pair["seed"] == seed,
+            f"Unexpected record for seed {seed}",
+        )
+        print(seed, {arm: r["status"] for arm, r in pair["arms"].items()})
+        pairs.append(pair)
+    require(len(pairs) == 3, "The three-seed comparison is incomplete")
+    require(len({p["task"] for p in pairs}) == 1, "Mixed games")
+    require(len({p["lab_sha256"] for p in pairs}) == 1, "Mixed workshop builds")
+    return pairs
 
 
 def plot(pairs, path, title):
@@ -203,19 +249,16 @@ def main():
     parser.add_argument("--folder", type=Path, default=HERE / "prism")
     parser.add_argument("--plot", action="store_true")
     args = parser.parse_args()
-    pairs = [
-        json.loads((args.folder / f"seed-{seed}.json").read_text())
-        for seed in (42, 43, 44)
-    ]
-    require([p["seed"] for p in pairs] == [42, 43, 44], "Unexpected training seeds")
-    require(len({p["task"] for p in pairs}) == 1, "Mixed games")
-    require(len({p["lab_sha256"] for p in pairs}) == 1, "Mixed workshop builds")
+    pairs = load_pairs(args.folder)
     describe(pairs)
     control = args.folder / "filter-control.json"
     if control.exists():
         stock = json.loads(control.read_text())
         require(
-            stock["filter_control"] and stock["task"] == pairs[0]["task"],
+            stock["filter_control"]
+            and stock["task"] == pairs[0]["task"]
+            and stock["seed"] == 42
+            and stock["lab_sha256"] == pairs[0]["lab_sha256"],
             "Unexpected control",
         )
         audit(stock)

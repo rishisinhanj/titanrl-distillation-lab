@@ -55,3 +55,9 @@ tools/start_lab.sh benchmark --task prism --filter-control --seeds 42
 ```
 
 Use `--task keypad` for the original Vault Code comparison. The benchmark saves per-seed solve masks in `pair.json`. Within a mask, character i is the exact-solve flag for test puzzle i, starting at 0. Keep the individual run folders to inspect prompts, responses and logs. The working weights and rollout files stay on the host.
+
+## Check the numbers without a GPU
+
+Run `python results/report.py --folder /path/to/benchmark-directory` with Python 3.11 or newer. Pass the directory printed by the benchmark. The report checks the 128-bit solve masks, the evaluation schedule, both milestones and the initial disagreements for each seed. It reports a signed time difference only when both members of a pair began below the milestone and both confirmed it. If any pair lacks a comparable time, the report omits the three-seed time estimate. Add `--plot` with Matplotlib installed to generate the chart.
+
+A positive time difference means that GRPO took longer. Each elapsed-time point on the bold curve uses the mean time and mean solve rate at that update. The lines between observations are guides. The timing comparison uses observed evaluations only.

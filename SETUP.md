@@ -5,7 +5,7 @@ Prepare the environment and checkpoints before starting the workshop clock. The 
 ## 1. Prepare the host
 
 - Use a Linux MI355X host with the AMD GPU driver, a rootful Docker daemon with host networking, and `iproute2` on the host. The launcher runs the container as your host user. That user needs access to `/dev/kfd` and the GPU render devices.
-- Set aside at least 30 GB for the two model snapshots and additional space for run logs and checkpoint exports. The standalone source build needs substantially more disk space for ROCm, dependency sources, and intermediate build layers.
+- Allow 30 GB for the two snapshots and at least 12 GiB of free space for one live notebook run. Budget separately for the container. The test host reported a standalone image size of about 121 GB. Docker also needs room for intermediate layers and build caches.
 - Open a shell in the lab repository root. Run only one lab training session per allocation.
 
 ## 2. Build the lab image
@@ -13,10 +13,12 @@ Prepare the environment and checkpoints before starting the workshop clock. The 
 Use the standalone target to build from the public AMD ROCm base. It fetches and builds the pinned PyTorch, vLLM, and Monarch stack, so do this ahead of the session.
 
 ```bash
-docker build --target standalone -t titanrl-distillation-lab:latest .
+docker build --target standalone --network=host \
+  --ulimit nofile=1048576:1048576 --build-arg BUILD_JOBS=32 \
+  -t titanrl-distillation-lab:latest .
 ```
 
-Builders with limited memory can lower the number of compiler jobs, for example with `--build-arg BUILD_JOBS=8`. The pinned public base is the [AMD rocm/vllm image](https://hub.docker.com/r/rocm/vllm).
+The tested build used 32 parallel jobs. Builders with limited memory can lower the number of compiler jobs, for example with `--build-arg BUILD_JOBS=8`. The pinned public base is the [AMD rocm/vllm image](https://hub.docker.com/r/rocm/vllm).
 
 If a compatible, previously built TitanRL ROCm runtime is available, use the prepared target. Set `TITANRL_RUNTIME_IMAGE` to its image tag or digest.
 
@@ -27,6 +29,12 @@ docker build --target prepared \
 ```
 
 The prepared runtime needs Python, ROCm PyTorch, vLLM and its compiled extensions, Monarch, TorchStore, and the TorchTitan Python dependencies compatible with the lab revision. Both targets install the notebook packages, check the runtime imports, and install [the exact TorchTitan revision](https://github.com/rishisinhanj/torchtitan/commit/ee84f0de7d1695b6230baaff6cc0b0b0346e27db) at `/opt/torchtitan`. They apply the lab ROCm attention selection patch. The recipes use TorchStore for weight synchronization and ordinary tensors for microbatches.
+
+### Runtime compatibility
+
+The lab pins a working combination for this subset of TitanRL. It uses Python 3.14.8, PyTorch `2.16.0.dev20261107+rocm10.1`, ROCm Triton `3.9.0+gitb7ddcf86`, vLLM commit `9f03b510c`, Monarch tag `v0.8.0` and Renderers `0.1.12`. These last two pins differ from the general TorchTitan dependency lists. The recipes use a short Qwen3 chat template, TorchStore and the ROCm attention backend. The prepared image is an optional shortcut for hosts with an equivalent stack. The standalone build is the reproducible starting point for a new host.
+
+Some upstream package metadata disagrees with this ROCm installation. In the tested image, `pip check` requests the distribution named `triton` despite the installed `triton-rocm` provider. It also flags TorchStore's Monarch pin and vLLM's Mooncake and Tensorizer requirements. The lab does not use Mooncake transfer or Tensorizer. Installing a second Triton provider can replace ROCm binaries. To verify this workflow, run preflight and a complete rehearsal with the supplied stack.
 
 ## 3. Download the pinned models once
 
@@ -45,7 +53,7 @@ To share prepared snapshots or put outputs on a larger drive, export `LAB_MODELS
 
 ## 4. Preflight and start JupyterLab
 
-On the AMD host, run:
+Run these commands on the AMD host.
 
 ```bash
 tools/start_lab.sh preflight
@@ -66,4 +74,6 @@ The launch helper sets the Docker devices, host networking, shared memory, and l
 
 ## Verification
 
-Record the image digest, the TorchTitan commit, the two model revisions, and the actual elapsed time from the notebook. Preflight verifies configuration and assets. A completed GRPO run and a completed OPD run with saved evaluation output verify the live workshop path. Run that check on a fresh MI355X allocation before publishing a completion-time claim.
+Run `tools/start_lab.sh rehearse` on a prepared host to execute the notebook from top to bottom with its default settings. This creates a new run and writes an executed notebook, source hash and duration under `runs/rehearsal-*`. It checks for both completed training runs and the final replay, and fails if the run exceeds 50 minutes. Leave the rest of the hour for solving puzzles and discussing the results.
+
+The launcher starts each training arm in its own process. If a cell stops, read the last lines of its named log before retrying it. The notebook preserves the failed arm in a separate folder. Rerunning the entire setup cell creates a fresh pair. A runtime error and a completed run that falls short of the target are different outcomes.
