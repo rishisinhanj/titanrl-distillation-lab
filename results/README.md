@@ -2,6 +2,28 @@
 
 We tested two copies of Qwen3‑1.7B on a single AMD Instinct MI355X node. GRPO used puzzle scores, including credit for matching digits. On-policy distillation used token feedback from a frozen Qwen3‑8B. We compared the time it took to solve at least 32 of 128 held-out locks at two consecutive evaluations. The clock stops at the second qualifying evaluation and includes model loading and evaluation.
 
+## Prism Lock · Quick with the format cue
+
+After a student switched to prose in the original study, we gave **both** methods the words `Final PIN: ` as prompt context and reserved a fresh set of 128 PINs. The cue passed our [development check](DEVELOPMENT.md#teaching-the-student-how-to-enter-an-answer). The held-out study below exposed another way to miss the format.
+
+| Seed | GRPO start → end | Distillation start → end | GRPO time to 25% | Distillation time to 25% | What happened |
+| --- | ---: | ---: | ---: | ---: | --- |
+| [42](prism-cue/seed-42.json) | 3 → 65 | 4 → 103 | 225.5 s | 207.1 s | Distillation by 18.4 s |
+| [43](prism-cue/seed-43.json) | 4 → 25 | 4 → 0 | Unconfirmed | Unconfirmed | Distillation used spaces |
+| [44](prism-cue/seed-44.json) | 4 → 27 | 4 → 93 | Unconfirmed | 202.6 s | Distillation alone confirmed |
+
+Mean final exact solves were **30.5% for GRPO and 51.0% for distillation**. Only one pair supplied both finish times. Distillation confirmed 50% in seeds 42 and 44 at 230.4 and 226.5 seconds respectively. No GRPO arm confirmed 50% here. Initial solve flags differed on 1, 0 and 0 puzzles. Each arm used 3,200 training samples and recorded 3,296 attempts. The seed 43 distilled student generated 32,044 logged output tokens, versus 19,832 for its GRPO counterpart.
+
+![Quick comparison with the cue. One distillation run drops to zero.](prism-cue/comparison.png)
+
+### Could a student solve the puzzle and still score zero?
+
+In seed 43 every distilled answer from update 20 onward was five digits separated by spaces. For example, the last check started with `'5 8 4 2 7'` when the vault expected `'58427'`. The verifier requires consecutive digits. Both its exact score and its partial reward were zero. In pure distillation that reward has zero weight, so this penalty cannot directly teach the model to remove spaces.
+
+After seeing this failure, we retried the recorded replies from both methods at every check. For **exactly five ASCII digits separated by four single spaces** we removed those spaces. All other replies used the original scorer unchanged. At update 100, **88/128** of the failed student's guesses had the right digits in order. The official result stays **0/128**. None of the other five final scores changed. This exercise cannot tell us what training with a different reward would have done.
+
+Try the optional keypad exercise in the notebook or run `python -m results.spacing` from the repo root. It reconstructs all puzzle answers from the [recorded replies](prism-cue/answers.json) and the test seed, verifies every strict solve mask and computes [separate retry masks](prism-cue/spacing.json). No retry scores enter the plots or the time comparisons.
+
 ## Prism Lock · Original 100-update comparison
 
 **Distillation reached 25% sooner in two of the three pairs. Neither student confirmed 25% in the third.** There is no measured three-seed speedup. The table links to the individual records, including a solve flag per puzzle at each check.

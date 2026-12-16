@@ -48,6 +48,7 @@ def source_digest():
     digest = hashlib.sha256()
     for pattern in (
         "Distillation_Lab.ipynb",
+        "results/prism-cue/answers.json",
         "lab/*.py",
         "lab/*.json",
         "tools/*.py",

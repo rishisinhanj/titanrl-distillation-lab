@@ -273,6 +273,34 @@ def make_notebook(task="prism"):
             """,
         ),
         markdown(
+            "bonus",
+            """
+            ### Bonus for Prism Lock · Would the vault open?
+
+            One trained student got **zero** exact solves. Its first reply was
+            `'5 8 4 2 7'`. The vault expected `'58427'`. How many of the 128
+            puzzles would it have solved if the keypad ignored the four spaces?
+
+            Make a prediction. Run the next cell to replay saved answers from that
+            experiment, then try `ATTEMPT = 3`. Does the same fix still work?
+
+            This retry accepts exactly five digits separated by single spaces.
+            It leaves other formats alone. We added it after seeing the failure.
+            Training, official scores and milestone times stay unchanged.
+            If you trained your own models, their results appear separately.
+            """,
+        ),
+        code(
+            "keypad-retry",
+            """
+            if TASK == "prism":
+                from lab.spacing import inspect_spacing
+
+                ATTEMPT = 1  # Pick a saved answer from 1 to 128.
+                inspect_spacing(lab.rows if lab is not None else None, attempt=ATTEMPT)
+            """,
+        ),
+        markdown(
             "challenge",
             """
             ## 6. Try a fresh puzzle
