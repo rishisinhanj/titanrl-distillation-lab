@@ -3,7 +3,7 @@ set -euo pipefail
 
 usage() {
     cat <<'HELP'
-Usage: tools/start_lab.sh [start|preflight|download-models|rehearse [--race]|benchmark]
+Usage: tools/start_lab.sh [start|preflight|download-models|rehearse [--quick|--race]|benchmark]
 
 LAB_IMAGE          Local lab image (default: titanrl-distillation-lab:latest)
 LAB_MODELS_HOST    Models directory on the Linux host (default: ./models)

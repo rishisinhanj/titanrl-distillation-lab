@@ -66,6 +66,10 @@ Repeat the original three-seed comparison separately at 100 and 300 updates. Run
 
 After the original Vault Code filter control stopped early, we added a sensitivity check for the follow-up, separate from the matched comparison. If the development check passes, run filtered GRPO for all three seeds at both horizons, counting the planned 100-update seed 42 control once. This restores TitanRL’s rule of discarding tied groups. It can require more generated attempts to assemble the same number of trainable groups. Use the same suite and budgets. Retain partial evaluation counts if TitanRL stops for untrainable batches, with no extrapolation to a full run. These controls run separately after the paired study, so timing differences can also reflect launch order and machine variability.
 
+## Which version should I use?
+
+The [cue study snapshot](https://github.com/rishisinhanj/titanrl-distillation-lab/tree/study-v2) fixes the code used to collect the follow-up benchmark. After analyzing both horizons, we made Race the default because it provided a finish time for both methods in all three pairs. We added a read-only exercise with saved replies to explain why one Quick run received zero credit. The study snapshot predates that exercise and opens in Quick mode. Its rehearsal switches to Race with `--race`. The live recipe, strict scoring, timing and evaluation puzzles are unchanged in the workshop. Changing the notebook or launcher changes the recorded workshop fingerprint.
+
 ## Where the signal comes from
 
 For a correctly formatted PIN let **s** equal one for an exact solve and zero otherwise. Let **p** be the fraction of correct positions. Malformed PINs get zero for both. The normalized game reward is **(s + 0.5p) / 1.5**. Matching six of seven digits in Vault Code earns 2/7. Matching four of five digits in Prism Lock earns 4/15. Only the number of matching slots affects this partial credit. The chart uses **s** alone.
@@ -76,11 +80,11 @@ TitanRL overlaps sampling and training. Some rollouts can be a few updates older
 
 ## Reproduce
 
-From a [prepared host](../SETUP.md), run one command at a time. The first two commands run the notebook in Quick and Race mode. The remaining commands reproduce the larger experiments outside the learner’s one-hour session. Use the current code for the follow-up. Use the `study-v1` checkout to repeat or validate original, unprefilled raw runs with evaluation seed 42. That checkout has no Race notebook switch.
+From a [prepared host](../SETUP.md), run one command at a time. The first two commands run the current Prism Lock notebook in Race and Quick mode. The remaining commands reproduce the larger experiments outside the learner’s one-hour session. Use the current code for the follow-up. Use the `study-v1` checkout to repeat or validate original, unprefilled raw runs with evaluation seed 42. That checkout has no Race notebook switch.
 
 ```bash
 tools/start_lab.sh rehearse
-tools/start_lab.sh rehearse --race
+tools/start_lab.sh rehearse --quick
 tools/start_lab.sh benchmark --task prism
 tools/start_lab.sh benchmark --task prism --steps 300
 tools/start_lab.sh benchmark --task prism --filter-control --seeds 42

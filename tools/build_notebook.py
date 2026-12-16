@@ -40,6 +40,7 @@ MISSIONS = {
 
 
 def make_notebook(task="prism"):
+    default_mode = "race" if task == "prism" else "quick"
     cells = [
         markdown(
             "start",
@@ -56,9 +57,10 @@ def make_notebook(task="prism"):
             For puzzle play alone, set `RUN_GPU = False`. For the training workshop,
             choose one mode before you start.
 
-            - **Quick** gives each student 100 updates. Look for the first signs of learning.
             - **Race** gives each student 300 updates. Which student reaches
               32 of 128 exact solves at two consecutive checks first? Does it still lead at the end?
+            - **Quick** gives each student 100 updates. Look for early learning.
+              One or both students might finish before confirming the target.
 
             For live training, follow the repository's AMD setup instructions and
             select the Python kernel from that environment.
@@ -75,7 +77,7 @@ def make_notebook(task="prism"):
             # Treasure Sweep ("loot"), Vault Run ("vault"), Monster Match ("monster"),
             # or Cipher Heist ("cipher").
             TASK = "{task}"
-            RUN_MODE = "quick"  # Change to "race" for the longer comparison.
+            RUN_MODE = "{default_mode}"  # "race" for 300 updates, "quick" for 100.
             SEED = 42
             PUZZLE_INDEX = 0
             RUN_GPU = True  # Set False to play without launching GPU training.

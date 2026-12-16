@@ -1,4 +1,4 @@
-"""Execute the notebook as shipped or switch only the learner’s Race setting."""
+"""Execute the notebook as shipped or switch only the learner’s training horizon."""
 
 import argparse
 import os
@@ -10,7 +10,7 @@ import nbformat
 from nbclient import NotebookClient
 
 
-def run(*, race=False):
+def run(*, mode=None):
     start = time.monotonic()
     from lab.check import source_digest
 
@@ -20,13 +20,16 @@ def run(*, race=False):
     session = Path(tempfile.mkdtemp(prefix="rehearsal-", dir=out))
     (session / "source.sha256").write_text(source_digest() + "\n")
     nb = nbformat.read(root / "Distillation_Lab.ipynb", as_version=4)
-    if race:
-        settings = next(cell for cell in nb.cells if cell.id == "settings")
-        if settings.source.count('RUN_MODE = "quick"') != 1:
-            raise ValueError("The default mode in the notebook has changed.")
+    settings = next(cell for cell in nb.cells if cell.id == "settings")
+    defaults = [m for m in ("quick", "race") if f'RUN_MODE = "{m}"' in settings.source]
+    if len(defaults) != 1:
+        raise ValueError("Cannot identify the default training mode.")
+    default = defaults[0]
+    if mode is not None:
         settings.source = settings.source.replace(
-            'RUN_MODE = "quick"', 'RUN_MODE = "race"'
+            f'RUN_MODE = "{default}"', f'RUN_MODE = "{mode}"'
         )
+    steps = 300 if (mode or default) == "race" else 100
     nbformat.validate(nb)
     print("Notebook diagnostics:", session, flush=True)
 
@@ -48,9 +51,8 @@ def run(*, race=False):
             for cell in nb.cells
             for output in cell.get("outputs", [])
         )
-        settings = next(cell for cell in nb.cells if cell.id == "settings")
         required = [
-            f"Ready for two independent {300 if race else 100}-step runs",
+            f"Ready for two independent {steps}-step runs",
             "GRPO · completed in",
             "Distillation · completed in",
             "Session elapsed",
@@ -73,5 +75,7 @@ def run(*, race=False):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--race", action="store_true")
-    run(race=parser.parse_args().race)
+    mode = parser.add_mutually_exclusive_group()
+    for name in ("quick", "race"):
+        mode.add_argument(f"--{name}", dest="mode", action="store_const", const=name)
+    run(mode=parser.parse_args().mode)
