@@ -62,6 +62,10 @@ Use a new suite of 128 test puzzles for all follow-up comparisons. Seed 299 is t
 
 Repeat the original three-seed comparison separately at 100 and 300 updates. Run the seed 42 filter control at 100. Preserve every completed result, including misses. Keep 25% primary and 50% secondary at both horizons. Keep all other original training, grading and timing rules. Only summarize a paired time difference across seeds if both methods start below the target and confirm it in all three pairs. Each benchmark arm ends without export. Separately run the live notebook twice in Quick mode and once in Race mode, including checkpoint export and a fresh challenge. The automated runtime budget is 50 minutes to leave time for the human rounds.
 
+### Supplemental GRPO filter check
+
+After the original Vault Code filter control stopped early, we added a sensitivity check for the follow-up, separate from the matched comparison. If the development check passes, run filtered GRPO for all three seeds at both horizons, counting the planned 100-update seed 42 control once. This restores TitanRL’s rule of discarding tied groups. It can require more generated attempts to assemble the same number of trainable groups. Use the same suite and budgets. Retain partial evaluation counts if TitanRL stops for untrainable batches, with no extrapolation to a full run. These controls run separately after the paired study, so timing differences can also reflect launch order and machine variability.
+
 ## Where the signal comes from
 
 For a correctly formatted PIN let **s** equal one for an exact solve and zero otherwise. Let **p** be the fraction of correct positions. Malformed PINs get zero for both. The normalized game reward is **(s + 0.5p) / 1.5**. Matching six of seven digits in Vault Code earns 2/7. Matching four of five digits in Prism Lock earns 4/15. Only the number of matching slots affects this partial credit. The chart uses **s** alone.
@@ -82,7 +86,7 @@ tools/start_lab.sh benchmark --task prism --steps 300
 tools/start_lab.sh benchmark --task prism --filter-control --seeds 42
 ```
 
-Use `--task keypad` for the original Vault Code comparison. The benchmark saves per-seed solve masks in `pair.json`. Within a mask, character i is the exact-solve flag for test puzzle i, starting at 0. Keep the individual run folders to inspect prompts, responses and logs. The working weights and rollout files stay on the host.
+For the additional filter checks, repeat the last command with each seed in 42, 43 and 44 at `--steps 100` and `--steps 300`. Launch each seed separately so a stopped run leaves the others independent. Use `--task keypad` for the original Vault Code comparison. The benchmark saves per-seed solve masks in `pair.json`. Within a mask, character i is the exact-solve flag for test puzzle i, starting at 0. Keep the individual run folders to inspect prompts, responses and logs. The working weights and rollout files stay on the host.
 
 ## Check the numbers without a GPU
 
