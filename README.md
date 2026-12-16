@@ -35,7 +35,7 @@ Can a model **learn faster and still lose**? In the [three-seed Race benchmark](
 
 ![Prism Lock Race. Results by optimizer update and elapsed time across three training seeds.](results/prism-cue-300/comparison.png)
 
-Those numbers describe the matched experiment on this node. In each run we checked 128 unseen locks every 20 updates. To finish a milestone a student had to meet it **twice in a row**. One seed favored GRPO at the harder 50% milestone. A single live run may play out differently.
+Those numbers describe the matched experiment on this node. In each run we checked 128 unseen locks every 20 updates. To finish a milestone a student had to meet it **twice in a row**. One seed favored GRPO at the harder 50% milestone. A single live run may play out differently. In [one rehearsal](results/prism-cue-300/rehearsal-1.json) the distilled student used 20 fewer updates but took 1.4 seconds longer to confirm 25%.
 
 **Bonus puzzle for developers.** A student scored zero on a Quick run. Did it get every digit wrong? Inspect the recorded attempts, change one keypad rule and see how many vaults would have opened. The retry leaves the official scores intact.
 

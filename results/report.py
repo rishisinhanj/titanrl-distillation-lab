@@ -258,7 +258,7 @@ def plot(pairs, path, title):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--folder", type=Path, default=HERE / "prism")
+    parser.add_argument("--folder", type=Path, default=HERE / "prism-cue-300")
     parser.add_argument("--plot", action="store_true")
     args = parser.parse_args()
     pairs = load_pairs(args.folder)
