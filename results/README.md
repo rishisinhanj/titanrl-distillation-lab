@@ -22,6 +22,10 @@ The distilled student switched to prose. At step zero, 127 of its 128 attempts w
 
 The [worked notebook](prism/example.ipynb) is a different live run with exports enabled. It used seed 42 and finished at 10/128 for GRPO and 74/128 for distillation. The repeated study disabled checkpoint export in both arms. Sampling and training overlap, and a fixed seed does not ensure identical distributed runs. We kept the unsuccessful trial and the successful notebook run.
 
+### What if GRPO drops tied groups?
+
+In the separate [seed 42 filter control](prism/filter-control.json), GRPO dropped groups with no reward variance, restoring TitanRL's default filter. It finished at **59/128** and confirmed 25% in 225.7 seconds. The corresponding matched GRPO run finished at 21/128. Both used 3,200 training samples, but the filtered arm logged 6,336 attempts versus 3,296 without the filter. This is one control run. It shows why changing the GRPO sampling policy can change the comparison.
+
 ### What if GRPO gets more time?
 
 We specified a separate 300-update recipe after the development pilot. Both methods restart from the same base weights, and the learning rate decays over 300 updates. In [one development pair](prism/development-300.json), distillation confirmed 25% in 200.2 seconds and GRPO in 308.1 seconds. GRPO eventually overtook distillation and finished at 125/128 versus 107/128. This is development evidence, separate from both the held-out table and the notebook clock.
