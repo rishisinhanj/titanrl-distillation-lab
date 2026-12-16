@@ -13,14 +13,26 @@ class PinTests(unittest.TestCase):
             loot = make_puzzle("loot", "dev", i)
             self.assertEqual(
                 loot["answer"],
-                "".join(c["digit"] for c in loot["metadata"]["chests"] if c["kind"] == "GOLD"),
+                "".join(
+                    c["digit"]
+                    for c in loot["metadata"]["chests"]
+                    if c["kind"] == "GOLD"
+                ),
             )
 
     def test_partial_credit_requires_a_complete_pin(self):
         for task in ("loot", "keypad"):
             p = make_puzzle(task, "play", 17)
             p["answer"] = "0123456"
-            for wrong in ["0123456!", "PIN: 0123456", "012345", "123456", "01234567", " 012 3456", "０１２３４５６"]:
+            for wrong in [
+                "0123456!",
+                "PIN: 0123456",
+                "012345",
+                "123456",
+                "01234567",
+                " 012 3456",
+                "０１２３４５６",
+            ]:
                 grade = score(p, wrong)
                 self.assertFalse(grade["valid"])
                 self.assertEqual(grade["progress"], 0)

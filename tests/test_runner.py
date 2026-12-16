@@ -1,7 +1,7 @@
 import json
+import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
-import unittest
 
 from lab.runner import confirmed_crossing, run_process, validate_run
 from lab.tasks import make_puzzle
@@ -12,39 +12,39 @@ class ValidationTests(unittest.TestCase):
         self.tmp = TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         self.root = Path(self.tmp.name)
-        self.config = dict(
-            LAB_TASK="keypad",
-            LAB_SPLIT="test",
-            LAB_SEED=43,
-            LAB_EVAL_N=2,
-            LAB_STEPS=3,
-            LAB_EVAL_EVERY=2,
-        )
+        self.config = {
+            "LAB_TASK": "keypad",
+            "LAB_SPLIT": "test",
+            "LAB_SEED": 43,
+            "LAB_EVAL_N": 2,
+            "LAB_STEPS": 3,
+            "LAB_EVAL_EVERY": 2,
+        }
         self.rows = []
         for step in (0, 2, 3):
             samples = []
             for i in range(2):
                 puzzle = make_puzzle("keypad", "test", i, 42)
                 samples.append(
-                    dict(
-                        puzzle=puzzle,
-                        puzzle_id=puzzle["id"],
-                        response=puzzle["answer"],
-                        solved=1,
-                        min_policy_version=step,
-                        max_policy_version=step,
-                    )
+                    {
+                        "puzzle": puzzle,
+                        "puzzle_id": puzzle["id"],
+                        "response": puzzle["answer"],
+                        "solved": 1,
+                        "min_policy_version": step,
+                        "max_policy_version": step,
+                    }
                 )
             self.rows.append(
-                dict(
-                    step=step,
-                    policy_version=step,
-                    elapsed_s=2 + step,
-                    solved=2,
-                    puzzles=2,
-                    solve_rate=1,
-                    samples=samples,
-                )
+                {
+                    "step": step,
+                    "policy_version": step,
+                    "elapsed_s": 2 + step,
+                    "solved": 2,
+                    "puzzles": 2,
+                    "solve_rate": 1,
+                    "samples": samples,
+                }
             )
 
     def validate(self):
@@ -78,7 +78,7 @@ class ValidationTests(unittest.TestCase):
 
     def test_interrupted_threshold_streak(self):
         rows = [
-            dict(step=i, solve_rate=x)
+            {"step": i, "solve_rate": x}
             for i, x in enumerate((0.2, 0.35, 0.18, 0.25, 0.27))
         ]
         self.assertIsNone(confirmed_crossing(rows[:4], 0.25))

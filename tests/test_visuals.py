@@ -21,7 +21,9 @@ class TestVisuals(TestCase):
                 panel = round_html(puzzle)
                 self.assertIn(heading, panel)
                 self.assertIn(
-                    "Exact model prompt" if task in {"keypad", "loot"} else "Mission brief",
+                    "Exact model prompt"
+                    if task in {"keypad", "loot"}
+                    else "Mission brief",
                     panel,
                 )
                 self.assertIn("<svg", panel)
@@ -35,7 +37,9 @@ class TestVisuals(TestCase):
                 panel = round_html(puzzle)
                 self.assertNotIn(solution, panel)
                 self.assertEqual(panel.count(">Empty</span>"), 7)
-                self.assertIn("Color sequence" if task == "keypad" else "Chest row", panel)
+                self.assertIn(
+                    "Color sequence" if task == "keypad" else "Chest row", panel
+                )
 
                 wrong_digit = "0" if solution[0] != "0" else "1"
                 attempt = wrong_digit + solution[1:]
@@ -70,10 +74,16 @@ class TestVisuals(TestCase):
         puzzle = {
             "task": "vault",
             "prompt": "Reach the exit.",
-            "metadata": {"board": ["SKE"], "start": [0, 0], "key": [0, 1], "exit": [0, 2]},
+            "metadata": {
+                "board": ["SKE"],
+                "start": [0, 0],
+                "key": [0, 1],
+                "exit": [0, 2],
+            },
         }
         with patch(
-            "lab.visuals.score", return_value={"solved": True, "progress": 1.0, "path": [[0, 0], [0, 1]]}
+            "lab.visuals.score",
+            return_value={"solved": True, "progress": 1.0, "path": [[0, 0], [0, 1]]},
         ):
             panel = round_html(puzzle, '<script>alert("caught")</script>')
         self.assertIn("Unlocked", panel)
@@ -97,4 +107,4 @@ class TestVisuals(TestCase):
         puzzle = make_puzzle("vault", "play", 0, 42)
         panel = round_html(puzzle, "U" * (puzzle["metadata"]["budget"] + 1))
         self.assertIn("Check the route and move format", panel)
-        self.assertIn(f'of {puzzle["metadata"]["budget"]} moves taken', panel)
+        self.assertIn(f"of {puzzle['metadata']['budget']} moves taken", panel)

@@ -3,7 +3,7 @@ set -euo pipefail
 
 usage() {
     cat <<'HELP'
-Usage: tools/start_lab.sh [start|preflight|download-models]
+Usage: tools/start_lab.sh [start|preflight|download-models|rehearse|benchmark]
 
 LAB_IMAGE          Local lab image (default: titanrl-distillation-lab:latest)
 LAB_MODELS_HOST    Models directory on the Linux host (default: ./models)
@@ -23,12 +23,12 @@ if [[ "$action" == "-h" || "$action" == "--help" ]]; then
     usage
     exit 0
 fi
-if [[ $# -gt 1 ]]; then
+if [[ $# -gt 1 && "$action" != "benchmark" ]]; then
     usage >&2
     exit 2
 fi
 case "$action" in
-    start|preflight|download-models) ;;
+    start|preflight|download-models|rehearse|benchmark) ;;
     *) usage >&2; exit 2 ;;
 esac
 
@@ -96,31 +96,21 @@ training=(
     --env HF_HUB_OFFLINE=1
     --env TRANSFORMERS_OFFLINE=1
 )
-if [[ "$action" == "preflight" ]]; then
-    exec docker run "${common[@]}" "${training[@]}" --entrypoint python3 "$image" -c '
-import os
-from pathlib import Path
-
-import torch
-import torchstore
-import vllm._C
-
-from lab.recipe import grpo, opd
-from tools.download_models import verify_files
-from transformers import AutoTokenizer
-
-models = Path(os.environ["LAB_MODELS"])
-student, teacher = (models / name for name in ("Qwen3-1.7B", "Qwen3-8B"))
-for checkpoint in (student, teacher):
-    verify_files(checkpoint)
-assert torch.version.hip and torch.cuda.device_count() >= 8, (torch.version.hip, torch.cuda.device_count())
-tokenizers = [AutoTokenizer.from_pretrained(path, local_files_only=True) for path in (student, teacher)]
-assert tokenizers[0].get_vocab() == tokenizers[1].get_vocab(), "Student and teacher tokenizer vocabularies differ"
-grpo()
-opd()
-print(f"ROCm {torch.version.hip}; {torch.cuda.device_count()} visible GPUs; both models and recipes are ready.")
-'
-fi
+case "$action" in
+    preflight)
+        exec docker run "${common[@]}" "${training[@]}" --entrypoint python3 "$image" \
+            -c 'from lab.check import inspect; print(inspect())'
+        ;;
+    rehearse)
+        exec docker run "${common[@]}" "${training[@]}" --entrypoint python3 "$image" \
+            -u tools/rehearse.py
+        ;;
+    benchmark)
+        shift
+        exec docker run "${common[@]}" "${training[@]}" --entrypoint python3 "$image" \
+            -u -m lab.benchmark "$@"
+        ;;
+esac
 
 port="${LAB_PORT:-8888}"
 [[ "$port" =~ ^[0-9]{1,5}$ ]] && ((10#$port >= 1 && 10#$port <= 65535)) \

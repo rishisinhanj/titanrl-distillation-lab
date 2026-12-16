@@ -37,7 +37,10 @@ def stage_models(root):
         marker = destination / MARKER
         identity = f"{repository}@{revision}"
         if destination.exists():
-            if not marker.is_file() or marker.read_text(encoding="utf-8").strip() != identity:
+            if (
+                not marker.is_file()
+                or marker.read_text(encoding="utf-8").strip() != identity
+            ):
                 raise ValueError(
                     f"{destination} does not have the expected snapshot marker. "
                     "Use a separate models directory for the pinned download."
@@ -64,5 +67,7 @@ def stage_models(root):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--models-dir", type=Path, default=Path(os.getenv("LAB_MODELS", "models")))
+    parser.add_argument(
+        "--models-dir", type=Path, default=Path(os.getenv("LAB_MODELS", "models"))
+    )
     stage_models(parser.parse_args().models_dir.expanduser().resolve())

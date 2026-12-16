@@ -34,7 +34,9 @@ class PuzzleContractTests(unittest.TestCase):
             with self.subTest(task=task):
                 first = make_puzzle(task, "play", 77)
                 self.assertEqual(first, make_puzzle(task, "play", 77))
-                self.assertNotEqual(first["prompt"], make_puzzle(task, "play", 77, seed=11)["prompt"])
+                self.assertNotEqual(
+                    first["prompt"], make_puzzle(task, "play", 77, seed=11)["prompt"]
+                )
 
     def test_bad_task_split_or_index_raises(self):
         for args in (
@@ -50,7 +52,10 @@ class PuzzleContractTests(unittest.TestCase):
         for task in TASKS:
             with self.subTest(task=task):
                 result = score(make_puzzle(task, "play", 0), "")
-                self.assertEqual((result["solved"], result["progress"], result["valid"]), (0, 0.0, False))
+                self.assertEqual(
+                    (result["solved"], result["progress"], result["valid"]),
+                    (0, 0.0, False),
+                )
 
 
 class VaultTests(unittest.TestCase):
@@ -109,7 +114,10 @@ class MonsterTests(unittest.TestCase):
                 expected[move["label"]] = value
             self.assertEqual(meta["scores"], expected)
             best = max(expected.values())
-            self.assertEqual([label for label, value in expected.items() if value == best], [puzzle["answer"]])
+            self.assertEqual(
+                [label for label, value in expected.items() if value == best],
+                [puzzle["answer"]],
+            )
             winning_labels.add(puzzle["answer"])
             lower = next(label for label, value in expected.items() if value < best)
             self.assertLess(score(puzzle, lower)["progress"], 1.0)
@@ -128,12 +136,16 @@ class CipherTests(unittest.TestCase):
         for index in range(5):
             puzzle = make_puzzle("cipher", "test", index)
             meta = puzzle["metadata"]
-            cipher, text, key = (meta[field] for field in ("cipher", "ciphertext", "key"))
+            cipher, text, key = (
+                meta[field] for field in ("cipher", "ciphertext", "key")
+            )
             seen.add(cipher)
             if cipher == "Caesar":
                 shift = int(re.search(r"\d+", key).group())
                 decoded = "".join(
-                    chr((ord(char) - ord("A") - shift) % 26 + ord("A")) if char.isalpha() else char
+                    chr((ord(char) - ord("A") - shift) % 26 + ord("A"))
+                    if char.isalpha()
+                    else char
                     for char in text
                 )
             elif cipher == "Atbash":
@@ -147,7 +159,9 @@ class CipherTests(unittest.TestCase):
                     for word in text.split(" / ")
                 )
             elif cipher == "Emoji substitution":
-                mapping = dict(pair.split("=") for pair in key.split("Key: ", 1)[1].split())
+                mapping = dict(
+                    pair.split("=") for pair in key.split("Key: ", 1)[1].split()
+                )
                 decoded = " ".join(
                     "".join(mapping[symbol] for symbol in word.split())
                     for word in text.split(" / ")
@@ -155,13 +169,17 @@ class CipherTests(unittest.TestCase):
             else:
                 decoded = " ".join(word[::-1] for word in text.split())
             self.assertEqual(decoded, puzzle["answer"])
-        self.assertEqual(seen, {"Caesar", "Atbash", "A1Z26", "Emoji substitution", "Reversed words"})
+        self.assertEqual(
+            seen, {"Caesar", "Atbash", "A1Z26", "Emoji substitution", "Reversed words"}
+        )
 
     def test_case_and_punctuation_are_permitted_and_near_misses_are_partial(self):
         puzzle = make_puzzle("cipher", "train", 0)
         answer = puzzle["answer"]
         self.assertEqual(score(puzzle, answer.lower() + ".")["solved"], 1)
-        self.assertEqual(score(puzzle, f"<think>work</think>\nAnswer: {answer}")["solved"], 1)
+        self.assertEqual(
+            score(puzzle, f"<think>work</think>\nAnswer: {answer}")["solved"], 1
+        )
         feedback = score(puzzle, answer[:-1])
         self.assertEqual(feedback["solved"], 0)
         self.assertGreater(feedback["progress"], 0.0)

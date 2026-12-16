@@ -2,18 +2,20 @@
 
 import asyncio
 import json
+import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
-import unittest
 from unittest.mock import AsyncMock, patch
 
 try:
-    import torchtitan
+    import torchtitan  # noqa: F401
 except ModuleNotFoundError as error:
     if error.name != "torchtitan":
         raise
-    raise unittest.SkipTest("Install the pinned TitanRL environment to test its adapters.")
+    raise unittest.SkipTest(
+        "Install the pinned TitanRL environment to test its adapters."
+    )
 
 from torchtitan.rl.controller.controller import Controller
 
@@ -38,20 +40,32 @@ class TitanAdapterTests(unittest.TestCase):
         empty = SimpleNamespace(reward=None)
         solved = SimpleNamespace(reward=1.0)
         filt = AllRolloutsFilter.Config().build()
-        self.assertEqual(filt([SimpleNamespace(rollouts=[empty, solved])]), [empty, solved])
+        self.assertEqual(
+            filt([SimpleNamespace(rollouts=[empty, solved])]), [empty, solved]
+        )
 
     def test_recipe_config_for_both_modes(self):
-        toggles = {"LAB_STEPS": "2", "LAB_SEED": "123", "LAB_EVAL_EVERY": "1",
-                   "LAB_EVAL_N": "2", "LAB_TASK": "monster", "LAB_SPLIT": "test"}
+        toggles = {
+            "LAB_STEPS": "2",
+            "LAB_SEED": "123",
+            "LAB_EVAL_EVERY": "1",
+            "LAB_EVAL_N": "2",
+            "LAB_TASK": "monster",
+            "LAB_SPLIT": "test",
+        }
         with patch.dict("os.environ", {**toggles, "LAB_EXPORT": "1"}, clear=True):
             baseline, distilled = grpo(), opd()
         self.assertIsNone(baseline.trainer.teacher)
         self.assertIsNone(baseline.trainer.loss.loss_fn.distillation)
-        self.assertEqual(distilled.trainer.loss.loss_fn.distillation.reward_advantage_coef, 0.0)
+        self.assertEqual(
+            distilled.trainer.loss.loss_fn.distillation.reward_advantage_coef, 0.0
+        )
         self.assertEqual(distilled.trainer.loss.loss_fn.distillation.kl_coef, 1.0)
         for config in (baseline, distilled):
             self.assertIsNone(config.model_state_dict_transport)
-            self.assertIsNone(config.async_loop.training_batch_builder.rdma_min_tensor_bytes)
+            self.assertIsNone(
+                config.async_loop.training_batch_builder.rdma_min_tensor_bytes
+            )
             self.assertFalse(
                 config.async_loop.training_batch_builder.training_sample_builder.drop_zero_std_reward_groups
             )
@@ -79,8 +93,12 @@ class VersionBoundEvaluationTests(unittest.IsolatedAsyncioTestCase):
 
         controller._evaluate_version = evaluate
         queue = asyncio.Queue()
-        with patch.object(Controller, "_pull_model_state_dict_and_release_groups",
-                          new_callable=AsyncMock, return_value=0.125):
+        with patch.object(
+            Controller,
+            "_pull_model_state_dict_and_release_groups",
+            new_callable=AsyncMock,
+            return_value=0.125,
+        ):
             task = asyncio.create_task(
                 controller._pull_model_state_dict_and_release_groups(
                     20, training_batch_queue=queue
@@ -90,26 +108,39 @@ class VersionBoundEvaluationTests(unittest.IsolatedAsyncioTestCase):
             self.assertFalse(task.done())
             finish_validation.set()
             self.assertEqual(await asyncio.wait_for(task, timeout=2), 0.125)
-            self.assertEqual(await controller._pull_model_state_dict_and_release_groups(
-                40, training_batch_queue=queue
-            ), 0.125)
+            self.assertEqual(
+                await controller._pull_model_state_dict_and_release_groups(
+                    40, training_batch_queue=queue
+                ),
+                0.125,
+            )
         self.assertTrue(queue.empty())
 
     async def test_mixed_version_does_not_write_a_validation_row(self):
         controller = object.__new__(LabController)
         sample = make_puzzle("vault", "test", 0, 42)
-        turn = SimpleNamespace(min_policy_version=19, max_policy_version=20,
-                               completion_message={"content": ""})
+        turn = SimpleNamespace(
+            min_policy_version=19,
+            max_policy_version=20,
+            completion_message={"content": ""},
+        )
         rollout = SimpleNamespace(reward=0, turns=[turn], status="completed")
         group = SimpleNamespace(rollouts=[rollout])
         with TemporaryDirectory() as directory:
             controller.config = SimpleNamespace(dump_folder=directory)
             controller._started_at = 0
-            with patch.object(Controller, "_collect_validation_rollouts", new_callable=AsyncMock,
-                              return_value=([group], [])):
+            with patch.object(
+                Controller,
+                "_collect_validation_rollouts",
+                new_callable=AsyncMock,
+                return_value=([group], []),
+            ):
                 with self.assertRaisesRegex(RuntimeError, "exact policy version"):
                     await controller._collect_validation_rollouts(
-                        samples=[sample], sampling=None, num_samples_per_prompt=1, step=20
+                        samples=[sample],
+                        sampling=None,
+                        num_samples_per_prompt=1,
+                        step=20,
                     )
                 path = Path(directory) / "validation.jsonl"
                 self.assertFalse(path.exists())

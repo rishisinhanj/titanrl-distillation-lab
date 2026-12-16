@@ -1,8 +1,8 @@
 """TitanRL adapters for the notebook's deterministic puzzle tasks."""
 
-from dataclasses import dataclass
 import json
 import math
+from dataclasses import dataclass
 from pathlib import Path
 
 from torchtitan.observability.metrics import BaseLogger
@@ -117,7 +117,9 @@ class JsonlMetricLogger(BaseLogger):
         self.path = directory / "metrics.jsonl"
 
     def log(self, metrics, step):
-        finite = {name: value for name, value in metrics.items() if math.isfinite(value)}
+        finite = {
+            name: value for name, value in metrics.items() if math.isfinite(value)
+        }
         row = {"step": step, "metrics": finite}
         with self.path.open("a", encoding="utf-8") as stream:
             stream.write(json.dumps(row, allow_nan=False) + "\n")

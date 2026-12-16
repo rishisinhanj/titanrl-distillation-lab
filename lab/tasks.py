@@ -14,10 +14,32 @@ _DIRECTIONS = {"U": (-1, 0), "D": (1, 0), "L": (0, -1), "R": (0, 1)}
 _CELLS = tuple(product(range(_SIZE), repeat=2))
 _LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
 _EMOJI = (
-    "\U0001f34e", "\U0001f34c", "\U0001f352", "\U0001f48e", "\U0001f6aa", "\U0001f985",
-    "\U0001f347", "\U0001f3e0", "\U0001f368", "\U0001f9e9", "\U0001f511", "\U0001f34b",
-    "\U0001f319", "\U0001f9ed", "\U0001f419", "\U0001f355", "\U0001f451", "\U0001f308",
-    "\u2b50", "\U0001f333", "\u2614", "\U0001f3bb", "\U0001f349", "\u274c", "\U0001f9f6", "\U0001f993",
+    "\U0001f34e",
+    "\U0001f34c",
+    "\U0001f352",
+    "\U0001f48e",
+    "\U0001f6aa",
+    "\U0001f985",
+    "\U0001f347",
+    "\U0001f3e0",
+    "\U0001f368",
+    "\U0001f9e9",
+    "\U0001f511",
+    "\U0001f34b",
+    "\U0001f319",
+    "\U0001f9ed",
+    "\U0001f419",
+    "\U0001f355",
+    "\U0001f451",
+    "\U0001f308",
+    "\u2b50",
+    "\U0001f333",
+    "\u2614",
+    "\U0001f3bb",
+    "\U0001f349",
+    "\u274c",
+    "\U0001f9f6",
+    "\U0001f993",
 )
 
 
@@ -70,7 +92,18 @@ def make_puzzle(task: str, split: str, index: int, seed: int = 42) -> dict:
     return _cipher(split, index, seed)
 
 
-_COLORS = "red blue green pink orange purple brown yellow black white".split()
+_COLORS = [
+    "red",
+    "blue",
+    "green",
+    "pink",
+    "orange",
+    "purple",
+    "brown",
+    "yellow",
+    "black",
+    "white",
+]
 
 
 def _digits(task, split, index, seed):
@@ -112,17 +145,27 @@ def _digits(task, split, index, seed):
         f"\n\nRespond with exactly {length} digits, without spaces. "
         "Do not explain. No reasoning. No other text."
     )
-    return _puzzle(task, split, index, seed, answer, prompt, answer, dict(metadata, length=length))
+    return _puzzle(
+        task, split, index, seed, answer, prompt, answer, dict(metadata, length=length)
+    )
 
 
 def _digit_score(puzzle, response):
     expected = puzzle["answer"]
     prediction = response.strip()
-    valid = len(prediction) == len(expected) and prediction.isascii() and prediction.isdigit()
+    valid = (
+        len(prediction) == len(expected)
+        and prediction.isascii()
+        and prediction.isdigit()
+    )
     matches = [valid and prediction[i] == char for i, char in enumerate(expected)]
     return _result(
-        prediction == expected, sum(matches) / len(matches), valid,
-        prediction=prediction, matches=matches, matched_digits=sum(matches),
+        prediction == expected,
+        sum(matches) / len(matches),
+        valid,
+        prediction=prediction,
+        matches=matches,
+        matched_digits=sum(matches),
         total_digits=len(expected),
     )
 
@@ -195,9 +238,21 @@ def _vault(split, index, seed):
         + "\n\nRespond with one sequence of U, D, L, R, without spaces. Do not explain. No reasoning. No other text."
     )
     return _puzzle(
-        "vault", split, index, seed, family, prompt, answer,
-        {"board": rows, "start": list(start), "key": list(key), "exit": list(exit_cell),
-         "budget": budget, "shortest_moves": len(answer)},
+        "vault",
+        split,
+        index,
+        seed,
+        family,
+        prompt,
+        answer,
+        {
+            "board": rows,
+            "start": list(start),
+            "key": list(key),
+            "exit": list(exit_cell),
+            "budget": budget,
+            "shortest_moves": len(answer),
+        },
     )
 
 
@@ -224,7 +279,10 @@ def _monster_families(split, seed):
             _ELEMENTS, _ELEMENTS, _STYLES, _ELEMENTS, (1, 2, 3, 4, 5)
         )
         if weak != resist
-        and _family_split("monster", "/".join(map(str, (weak, resist, armor, weather, bonus)))) == split
+        and _family_split(
+            "monster", "/".join(map(str, (weak, resist, armor, weather, bonus)))
+        )
+        == split
     ]
     _rng("monster-family-order", split, seed).shuffle(families)
     return tuple(families)
@@ -239,12 +297,20 @@ def _monster(split, index, seed):
     weather = _WEATHER[_ELEMENTS.index(boost)]
     while True:
         options = list(
-            zip(_ELEMENTS, rng.sample(_STYLES, 4), rng.sample(range(2, 10), 4), strict=True)
+            zip(
+                _ELEMENTS,
+                rng.sample(_STYLES, 4),
+                rng.sample(range(2, 10), 4),
+                strict=True,
+            )
         )
         rng.shuffle(options)
         scores = {
-            label: power + 4 * (element == weak) - 3 * (element == resist)
-            + 2 * (element == boost) + bonus * (style == armor)
+            label: power
+            + 4 * (element == weak)
+            - 3 * (element == resist)
+            + 2 * (element == boost)
+            + bonus * (style == armor)
             for label, (element, style, power) in zip(_ACTIONS, options, strict=True)
         }
         best = max(scores.values())
@@ -252,8 +318,13 @@ def _monster(split, index, seed):
             break
     answer = max(scores, key=scores.__getitem__)
     moves = [
-        {"label": label, "name": _MOVES[_STYLES.index(style)], "power": power,
-         "element": element, "style": style}
+        {
+            "label": label,
+            "name": _MOVES[_STYLES.index(style)],
+            "power": power,
+            "element": element,
+            "style": style,
+        }
         for label, (element, style, power) in zip(_ACTIONS, options, strict=True)
     ]
     prompt = (
@@ -271,26 +342,95 @@ def _monster(split, index, seed):
         + "\n\nRespond with one capital letter (A, B, C or D). Do not explain. No reasoning. No other text."
     )
     return _puzzle(
-        "monster", split, index, seed, family, prompt, answer,
-        {"monster": monster, "weather": weather, "weakness": weak, "resistance": resist,
-         "armor_style": armor, "armor_bonus": bonus, "weather_boost": boost,
-         "moves": moves, "rules": list(_MONSTER_RULES), "scores": scores},
+        "monster",
+        split,
+        index,
+        seed,
+        family,
+        prompt,
+        answer,
+        {
+            "monster": monster,
+            "weather": weather,
+            "weakness": weak,
+            "resistance": resist,
+            "armor_style": armor,
+            "armor_bonus": bonus,
+            "weather_boost": boost,
+            "moves": moves,
+            "rules": list(_MONSTER_RULES),
+            "scores": scores,
+        },
     )
 
 
 _VERBS = (
-    "BRING", "CHECK", "CLOSE", "COUNT", "FIND", "FOLLOW", "HIDE", "KEEP", "LEAVE",
-    "LIFT", "MOVE", "OPEN", "PACK", "RAISE", "SAVE", "SEAL", "SEND", "TAKE",
+    "BRING",
+    "CHECK",
+    "CLOSE",
+    "COUNT",
+    "FIND",
+    "FOLLOW",
+    "HIDE",
+    "KEEP",
+    "LEAVE",
+    "LIFT",
+    "MOVE",
+    "OPEN",
+    "PACK",
+    "RAISE",
+    "SAVE",
+    "SEAL",
+    "SEND",
+    "TAKE",
 )
 _ADJECTIVES = (
-    "AMBER", "BLACK", "BLUE", "BRASS", "BRIGHT", "CLEAR", "COPPER", "GOLD", "GREEN",
-    "IVORY", "JADE", "LONG", "ORANGE", "PAPER", "RED", "ROUND", "SILVER", "SMALL",
-    "STONE", "WHITE",
+    "AMBER",
+    "BLACK",
+    "BLUE",
+    "BRASS",
+    "BRIGHT",
+    "CLEAR",
+    "COPPER",
+    "GOLD",
+    "GREEN",
+    "IVORY",
+    "JADE",
+    "LONG",
+    "ORANGE",
+    "PAPER",
+    "RED",
+    "ROUND",
+    "SILVER",
+    "SMALL",
+    "STONE",
+    "WHITE",
 )
 _OBJECTS = (
-    "BADGE", "BELL", "BOOK", "BOX", "CARD", "CHAIN", "CHEST", "CLOCK", "COIN", "DRUM",
-    "FLAG", "GATE", "GEM", "KEY", "LAMP", "MAP", "MASK", "NOTE", "RING", "ROPE",
-    "SEAL", "STAR", "TOKEN", "VASE",
+    "BADGE",
+    "BELL",
+    "BOOK",
+    "BOX",
+    "CARD",
+    "CHAIN",
+    "CHEST",
+    "CLOCK",
+    "COIN",
+    "DRUM",
+    "FLAG",
+    "GATE",
+    "GEM",
+    "KEY",
+    "LAMP",
+    "MAP",
+    "MASK",
+    "NOTE",
+    "RING",
+    "ROPE",
+    "SEAL",
+    "STAR",
+    "TOKEN",
+    "VASE",
 )
 _CIPHERS = ("Caesar", "Atbash", "A1Z26", "Emoji substitution", "Reversed words")
 
@@ -310,12 +450,16 @@ def _cipher(split, index, seed):
     rng = _rng("cipher", split, index, seed)
     families = _cipher_families(split, seed)
     plaintext = families[index % len(families)]
-    cipher = _CIPHERS[(index + _rng("cipher-offset", seed).randrange(len(_CIPHERS))) % len(_CIPHERS)]
+    cipher = _CIPHERS[
+        (index + _rng("cipher-offset", seed).randrange(len(_CIPHERS))) % len(_CIPHERS)
+    ]
     if cipher == "Caesar":
         shift = rng.randrange(1, len(_LETTERS))
         rotated = _LETTERS[shift:] + _LETTERS[:shift]
         ciphertext = plaintext.translate(str.maketrans(_LETTERS, rotated))
-        key = f"Encode by shifting every letter forward by {shift} places (wrap after Z)."
+        key = (
+            f"Encode by shifting every letter forward by {shift} places (wrap after Z)."
+        )
     elif cipher == "Atbash":
         ciphertext = plaintext.translate(str.maketrans(_LETTERS, _LETTERS[::-1]))
         key = "Reverse the alphabet: A maps to Z, B maps to Y, and so on."
@@ -343,8 +487,19 @@ def _cipher(split, index, seed):
         "\n\nRespond with the decrypted phrase in uppercase. Do not explain. No reasoning. No other text."
     )
     return _puzzle(
-        "cipher", split, index, seed, plaintext, prompt, plaintext,
-        {"cipher": cipher, "key": key, "ciphertext": ciphertext, "plaintext": plaintext},
+        "cipher",
+        split,
+        index,
+        seed,
+        plaintext,
+        prompt,
+        plaintext,
+        {
+            "cipher": cipher,
+            "key": key,
+            "ciphertext": ciphertext,
+            "plaintext": plaintext,
+        },
     )
 
 
@@ -352,7 +507,9 @@ def _answer_text(response):
     text = response.strip()
     if text.startswith("<think>") and "</think>" in text:
         text = text.split("</think>", 1)[1].strip()
-    fenced = re.fullmatch(r"```(?:text)?\s*(.*?)\s*```", text, flags=re.DOTALL | re.I)
+    fenced = re.fullmatch(
+        r"```(?:text)?\s*(.*?)\s*```", text, flags=re.DOTALL | re.IGNORECASE
+    )
     if fenced:
         text = fenced.group(1).strip()
     final = re.search(r"(?mi)^(?:final answer|answer):[ \t]*(.+)[ \t]*\Z", text)
@@ -367,10 +524,14 @@ def _result(solved, progress, valid, **details):
 
 def _vault_score(puzzle, answer):
     metadata = puzzle["metadata"]
-    start, key, exit_cell = (tuple(metadata[field]) for field in ("start", "key", "exit"))
+    start, key, exit_cell = (
+        tuple(metadata[field]) for field in ("start", "key", "exit")
+    )
     walls = {
-        (row, col) for row, cells in enumerate(metadata["board"])
-        for col, char in enumerate(cells) if char == "#"
+        (row, col)
+        for row, cells in enumerate(metadata["board"])
+        for col, char in enumerate(cells)
+        if char == "#"
     }
     moves = answer.upper()
     position = start
@@ -400,8 +561,14 @@ def _vault_score(puzzle, answer):
         initial_distance = len(_route(start, key, walls))
         progress = 0.45 * max(0.0, 1.0 - target_distance / initial_distance)
     return _result(
-        solved, progress, valid, path=path, has_key=has_key,
-        reaches_exit=reaches_exit, legal_moves=len(path) - 1, budget=budget,
+        solved,
+        progress,
+        valid,
+        path=path,
+        has_key=has_key,
+        reaches_exit=reaches_exit,
+        legal_moves=len(path) - 1,
+        budget=budget,
     )
 
 
@@ -413,8 +580,12 @@ def _monster_score(puzzle, answer):
     valid = value is not None
     progress = (value - low) / (high - low) if valid else 0.0
     return _result(
-        choice == puzzle["answer"], progress, valid,
-        choice=choice if valid else None, score=value, best_score=high,
+        choice == puzzle["answer"],
+        progress,
+        valid,
+        choice=choice if valid else None,
+        score=value,
+        best_score=high,
     )
 
 
@@ -423,7 +594,13 @@ def _character_distance(left, right):
     for index, char in enumerate(left, 1):
         row = [index]
         for offset, other in enumerate(right, 1):
-            row.append(min(row[-1] + 1, previous[offset] + 1, previous[offset - 1] + (char != other)))
+            row.append(
+                min(
+                    row[-1] + 1,
+                    previous[offset] + 1,
+                    previous[offset - 1] + (char != other),
+                )
+            )
         previous = row
     return previous[-1]
 
@@ -436,8 +613,12 @@ def _cipher_score(puzzle, answer):
     matched = max(0, len(expected) - distance)
     progress = matched / len(expected)
     return _result(
-        prediction == expected, progress, valid, prediction=prediction,
-        matched_characters=matched, total_characters=len(expected),
+        prediction == expected,
+        progress,
+        valid,
+        prediction=prediction,
+        matched_characters=matched,
+        total_characters=len(expected),
     )
 
 

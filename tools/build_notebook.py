@@ -256,4 +256,7 @@ def make_notebook():
 
 if __name__ == "__main__":
     path = ROOT / "Distillation_Lab.ipynb"
-    path.write_text(json.dumps(make_notebook(), indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+    path.write_text(
+        json.dumps(make_notebook(), indent=1, ensure_ascii=False) + "\n",
+        encoding="utf-8",
+    )

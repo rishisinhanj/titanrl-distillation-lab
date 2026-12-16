@@ -175,7 +175,11 @@ def _vault_art(metadata, result):
     columns = max(map(len, board))
     cell, edge = 40, 5
     width, height = columns * cell + edge * 2, rows * cell + edge * 2
-    palette = {"start": ("S", "#6ddbd1"), "key": ("K", "#ffd181"), "exit": ("E", "#c8a9ff")}
+    palette = {
+        "start": ("S", "#6ddbd1"),
+        "key": ("K", "#ffd181"),
+        "exit": ("E", "#c8a9ff"),
+    }
 
     def center(position):
         row, column = position
@@ -188,14 +192,16 @@ def _vault_art(metadata, result):
             fill = "#263b56" if tile == "#" else "#162841"
             stroke = "#46678e" if tile == "#" else "#304761"
             tiles.append(
-                f'<rect x="{x-18}" y="{y-18}" width="36" height="36" rx="6" '
+                f'<rect x="{x - 18}" y="{y - 18}" width="36" height="36" rx="6" '
                 f'fill="{fill}" stroke="{stroke}"/>'
             )
     path = (_point(position) for position in (result or {}).get("path", []))
     points = [
         center(position)
         for position in path
-        if position is not None and 0 <= position[0] < rows and 0 <= position[1] < columns
+        if position is not None
+        and 0 <= position[0] < rows
+        and 0 <= position[1] < columns
     ]
     trail = ""
     if len(points) > 1:
@@ -209,14 +215,19 @@ def _vault_art(metadata, result):
         position = _point(metadata.get(name))
         if position is None:
             position = next(
-                ((r, c) for r, cells in enumerate(board) for c, tile in enumerate(cells) if tile == label),
+                (
+                    (r, c)
+                    for r, cells in enumerate(board)
+                    for c, tile in enumerate(cells)
+                    if tile == label
+                ),
                 None,
             )
         if position is not None:
             x, y = center(position)
             markers.append(
                 f'<circle cx="{x}" cy="{y}" r="13" fill="#101827" stroke="{color}" stroke-width="2"/>'
-                f'<text x="{x}" y="{y+5}" text-anchor="middle" fill="{color}" font-size="14" '
+                f'<text x="{x}" y="{y + 5}" text-anchor="middle" fill="{color}" font-size="14" '
                 f'font-family="system-ui" font-weight="700">{label}</text>'
             )
     legend = "".join(
@@ -226,7 +237,7 @@ def _vault_art(metadata, result):
     return (
         f'<svg role="img" aria-label="Vault map. S start, K key, E exit." '
         f'viewBox="0 0 {width} {height}">'
-        f'{"".join(tiles)}{trail}{"".join(markers)}</svg>'
+        f"{''.join(tiles)}{trail}{''.join(markers)}</svg>"
         f'<div class="lab-legend">{legend}</div>'
     )
 
@@ -241,7 +252,7 @@ def _monster_art(metadata):
             _text(move[field]) for field in ("element", "style") if move.get(field)
         ]
         if move.get("power") is not None:
-            modifiers.append(f'{_text(move["power"])} power')
+            modifiers.append(f"{_text(move['power'])} power")
         details = " · ".join(modifiers)
         rows.append(
             f'<div class="lab-move"><b>{_text(move.get("label", ""))}</b>'
@@ -249,21 +260,21 @@ def _monster_art(metadata):
         )
     return (
         '<dl class="lab-clue"><dt>Monster</dt>'
-        f'<dd>{_text(metadata.get("monster", ""))}</dd>'
-        f'<dt>Weakness</dt><dd>{_text(metadata.get("weakness", ""))}</dd>'
-        f'<dt>Resistance</dt><dd>{_text(metadata.get("resistance", ""))}</dd>'
-        f'<dt>Armor opening</dt><dd>{_text(metadata.get("armor_style", ""))}</dd>'
-        f'<dt>Weather</dt><dd>{_text(metadata.get("weather", ""))}</dd>'
-        f'<dt>Weather boost</dt><dd>{_text(metadata.get("weather_boost", ""))}</dd>'
-        f'</dl>{"".join(rows)}'
+        f"<dd>{_text(metadata.get('monster', ''))}</dd>"
+        f"<dt>Weakness</dt><dd>{_text(metadata.get('weakness', ''))}</dd>"
+        f"<dt>Resistance</dt><dd>{_text(metadata.get('resistance', ''))}</dd>"
+        f"<dt>Armor opening</dt><dd>{_text(metadata.get('armor_style', ''))}</dd>"
+        f"<dt>Weather</dt><dd>{_text(metadata.get('weather', ''))}</dd>"
+        f"<dt>Weather boost</dt><dd>{_text(metadata.get('weather_boost', ''))}</dd>"
+        f"</dl>{''.join(rows)}"
     )
 
 
 def _cipher_art(metadata):
     return (
         '<dl class="lab-clue"><dt>Cipher</dt>'
-        f'<dd>{_text(metadata.get("cipher", ""))}</dd><dt>Key</dt>'
-        f'<dd>{_text(metadata.get("key", ""))}</dd></dl>'
+        f"<dd>{_text(metadata.get('cipher', ''))}</dd><dt>Key</dt>"
+        f"<dd>{_text(metadata.get('key', ''))}</dd></dl>"
         f'<code class="lab-ciphertext">{_text(metadata.get("ciphertext", ""))}</code>'
     )
 
@@ -274,7 +285,7 @@ def _color_tile(color, caption, position=None):
     return (
         '<li class="lab-cell">'
         f'{index}<span class="lab-swatch" aria-hidden="true" style="--swatch:{swatch}"></span>'
-        f'<span>{_text(str(color).title())}</span>{caption}</li>'
+        f"<span>{_text(str(color).title())}</span>{caption}</li>"
     )
 
 
@@ -286,12 +297,12 @@ def _keypad_art(metadata):
         for position, color in enumerate(metadata["sequence"], start=1)
     )
     color_key = "".join(
-        _color_tile(color, f'<b>{_text(digit)}</b>')
+        _color_tile(color, f"<b>{_text(digit)}</b>")
         for color, digit in sorted(metadata["key"].items())
     )
     return (
         '<h3>Color sequence</h3><ol class="lab-grid lab-sequence" aria-label="Color sequence">'
-        f'{sequence}</ol><h3>Color key</h3>'
+        f"{sequence}</ol><h3>Color key</h3>"
         f'<ul class="lab-grid" aria-label="Color key">{color_key}</ul>'
     )
 
@@ -312,10 +323,14 @@ def _chest_art(metadata):
             f'<path d="M2 8h22v9H2Zm0 0V6a4 4 0 0 1 4-4h14a4 4 0 0 1 4 4v2Z" '
             f'fill="#182238" stroke="{color}" stroke-width="1.6" stroke-linejoin="round"/>'
             f'<path d="M10 7h6v5h-6Z" fill="{color}"/></svg>'
-            f'<span>{_text(chest.get("kind", ""))}</span>'
-            f'<b>{_text(chest.get("digit", ""))}</b></li>'
+            f"<span>{_text(chest.get('kind', ''))}</span>"
+            f"<b>{_text(chest.get('digit', ''))}</b></li>"
         )
-    return '<h3>Chest row</h3><ol class="lab-grid" aria-label="Chests in order">' + "".join(tiles) + "</ol>"
+    return (
+        '<h3>Chest row</h3><ol class="lab-grid" aria-label="Chests in order">'
+        + "".join(tiles)
+        + "</ol>"
+    )
 
 
 def _pin_slots(length, result=None):
@@ -337,7 +352,11 @@ def _pin_slots(length, result=None):
             f'<span class="lab-index">{index + 1}</span><b>{_text(digit or "–")}</b>'
             f'<span class="lab-index">{status}</span></li>'
         )
-    return '<ol class="lab-grid lab-sequence lab-pin" aria-label="Code slots">' + "".join(tiles) + "</ol>"
+    return (
+        '<ol class="lab-grid lab-sequence lab-pin" aria-label="Code slots">'
+        + "".join(tiles)
+        + "</ol>"
+    )
 
 
 _CODE_INSTRUCTIONS = {
@@ -349,23 +368,32 @@ _CODE_INSTRUCTIONS = {
 def _attempt_feedback(task, result):
     details = []
     if task == "vault" and all(
-        field in result for field in ("legal_moves", "budget", "has_key", "reaches_exit")
+        field in result
+        for field in ("legal_moves", "budget", "has_key", "reaches_exit")
     ):
         details.extend(
             [
-                f'{result["legal_moves"]} of {result["budget"]} moves taken',
+                f"{result['legal_moves']} of {result['budget']} moves taken",
                 "Key collected" if result["has_key"] else "Key still in the vault",
                 "At the exit" if result["reaches_exit"] else "Away from the exit",
             ]
         )
     elif task == "monster" and result.get("score") is not None:
-        details.append(f'Move score {result["score"]} · best available {result["best_score"]}')
+        details.append(
+            f"Move score {result['score']} · best available {result['best_score']}"
+        )
     elif task == "cipher" and result.get("valid") and "matched_characters" in result:
         details.append(
-            f'Character agreement {result["matched_characters"]} of {result["total_characters"]}'
+            f"Character agreement {result['matched_characters']} of {result['total_characters']}"
         )
-    elif task in _CODE_INSTRUCTIONS and result.get("valid") and "matched_digits" in result:
-        details.append(f'{result["matched_digits"]} of {result["total_digits"]} digits matched')
+    elif (
+        task in _CODE_INSTRUCTIONS
+        and result.get("valid")
+        and "matched_digits" in result
+    ):
+        details.append(
+            f"{result['matched_digits']} of {result['total_digits']} digits matched"
+        )
     return " · ".join(details)
 
 
@@ -391,11 +419,11 @@ def round_html(puzzle, response=None, label="Your turn"):
         length = metadata.get("length", 7)
         slot_heading = "Your PIN" if task == "keypad" else "Collected digits"
         mission = (
-            f'<h3>{slot_heading}</h3>{_pin_slots(length, result)}'
+            f"<h3>{slot_heading}</h3>{_pin_slots(length, result)}"
             f'<p class="lab-format">{_CODE_INSTRUCTIONS[task]} '
-            f'Enter {length} digits together, including any leading zero.</p>'
+            f"Enter {length} digits together, including any leading zero.</p>"
             '<details class="lab-model-prompt"><summary>Exact model prompt</summary>'
-            f'<pre>{prompt}</pre></details>'
+            f"<pre>{prompt}</pre></details>"
         )
     else:
         mission = f'<h3>Mission brief</h3><p class="lab-prompt">{prompt}</p>'
@@ -403,13 +431,17 @@ def round_html(puzzle, response=None, label="Your turn"):
     if result is not None:
         status = "Unlocked" if result["solved"] else "Try another answer"
         if not result.get("valid", True):
-            status = "Check the route and move format" if task == "vault" else "Check the answer format"
+            status = (
+                "Check the route and move format"
+                if task == "vault"
+                else "Check the answer format"
+            )
         details = _attempt_feedback(task, result)
         progress = result.get("progress")
         completion = ""
         if isinstance(progress, (int, float)):
             completion = f"<p>Progress credit {progress:.0%}</p>"
-        details_html = f'<p>{_text(details)}</p>' if details else ""
+        details_html = f"<p>{_text(details)}</p>" if details else ""
         feedback = (
             f'<section class="lab-result"><h3>{status}</h3>{completion}'
             f'{details_html}<pre class="lab-response">{_text(response)}</pre></section>'
@@ -419,10 +451,10 @@ def round_html(puzzle, response=None, label="Your turn"):
     icon = _ICONS.get(task, _VAULT_ICON)
     return (
         f'{_STYLE}<article class="titan-lab"><header class="lab-head">{icon}'
-        f'<div><h2>{_text(label)} · {_text(title)}</h2>'
+        f"<div><h2>{_text(label)} · {_text(title)}</h2>"
         f'<p>{_text(subtitle)}</p></div></header><div class="lab-body">'
         f'<div class="lab-board">{artwork}</div><div>{mission}</div></div>'
-        f'{feedback}</article>'
+        f"{feedback}</article>"
     )
 
 
@@ -437,13 +469,15 @@ def display_lab_header():
     """Open the lab with its mission and three available games."""
     from IPython.display import HTML, display
 
-    display(HTML(
-        f'{_STYLE}<section class="titan-lab"><header class="lab-head">{_KEYPAD_ICON}'
-        '<div><h2>Distillation Lab</h2>'
-        '<p>Can you teach a smaller model to solve your puzzle?</p></div></header>'
-        '<div class="lab-body"><div><h3>Choose a puzzle</h3>'
-        '<p class="lab-prompt">Vault Code · Treasure Sweep<br>Vault Run · Monster Match · Cipher Heist</p></div>'
-        '<div><h3>Complete the mission</h3>'
-        '<p class="lab-prompt">Play a round, train two students on AMD GPUs, '
-        'then challenge them with a fresh puzzle.</p></div></div></section>'
-    ))
+    display(
+        HTML(
+            f'{_STYLE}<section class="titan-lab"><header class="lab-head">{_KEYPAD_ICON}'
+            "<div><h2>Distillation Lab</h2>"
+            "<p>Can you teach a smaller model to solve your puzzle?</p></div></header>"
+            '<div class="lab-body"><div><h3>Choose a puzzle</h3>'
+            '<p class="lab-prompt">Vault Code · Treasure Sweep<br>Vault Run · Monster Match · Cipher Heist</p></div>'
+            "<div><h3>Complete the mission</h3>"
+            '<p class="lab-prompt">Play a round, train two students on AMD GPUs, '
+            "then challenge them with a fresh puzzle.</p></div></div></section>"
+        )
+    )

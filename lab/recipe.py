@@ -7,7 +7,12 @@ from pathlib import Path
 from renderers import Qwen3RendererConfig
 from torchtitan.components.checkpointer import CheckpointManager
 from torchtitan.components.loss import ChunkedLossWrapper
-from torchtitan.components.optim import AdamW, LRSchedulersContainer, Optim, OptimizersContainer
+from torchtitan.components.optim import (
+    AdamW,
+    LRSchedulersContainer,
+    Optim,
+    OptimizersContainer,
+)
 from torchtitan.components.renderer import from_renderers
 from torchtitan.config import DebugConfig, TrainingConfig
 from torchtitan.config.parallelism import ParallelismConfig
@@ -35,7 +40,12 @@ from torchtitan_recipes.rl.model_configs import build_rl_model_configs
 from lab.controller import LabController
 from lab.tasks import TASKS
 from lab.titan import (
-    AllRolloutsFilter, JsonlMetricLogger, PuzzleDataset, PuzzleEnv, PuzzleProgress, PuzzleSolved
+    AllRolloutsFilter,
+    JsonlMetricLogger,
+    PuzzleDataset,
+    PuzzleEnv,
+    PuzzleProgress,
+    PuzzleSolved,
 )
 
 
@@ -66,6 +76,9 @@ def _config(*, use_teacher):
     if export_setting not in ("0", "1"):
         raise ValueError("LAB_EXPORT must be 0 or 1")
     export = export_setting == "1"
+    filtered = os.getenv("LAB_FILTER_ZERO", "0")
+    if filtered not in ("0", "1") or (use_teacher and filtered == "1"):
+        raise ValueError("LAB_FILTER_ZERO=1 applies only to reward-only GRPO")
     learning_rate = float(os.getenv("LAB_LR", "2e-6"))
     if not math.isfinite(learning_rate) or learning_rate <= 0:
         raise ValueError("LAB_LR must be finite and positive")
@@ -120,7 +133,7 @@ def _config(*, use_teacher):
             training_batch_builder=TrainingBatchBuilder.Config(
                 rdma_min_tensor_bytes=None,
                 training_sample_builder=TrainingSampleBuilder.Config(
-                    drop_zero_std_reward_groups=False,
+                    drop_zero_std_reward_groups=filtered == "1",
                 ),
             ),
         ),
@@ -129,7 +142,10 @@ def _config(*, use_teacher):
                 dataset=PuzzleDataset.Config(task=task, split="train", seed=seed)
             ),
             validation_dataset=PuzzleDataset.Config(
-                task=task, split=split, seed=42 if split == "test" else seed, size=eval_n
+                task=task,
+                split=split,
+                seed=42 if split == "test" else seed,
+                size=eval_n,
             ),
             rollouts_per_worker=max(128, samples),
             worker=MessageEnvRolloutWorker.Config(

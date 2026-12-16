@@ -1,12 +1,13 @@
 """Launch a fresh TitanRL process and validate the evidence before showing results."""
 
-from contextlib import suppress
+import itertools
 import json
 import os
 import signal
 import subprocess
 import sys
 import time
+from contextlib import suppress
 from pathlib import Path
 
 from lab.tasks import make_puzzle, score
@@ -20,6 +21,7 @@ RUN_DEFAULTS = {
     "LAB_LR": 3e-6,
     "LAB_MAX_TOKENS": 16,
     "LAB_STEPS": 100,
+    "LAB_FILTER_ZERO": 0,
 }
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -126,7 +128,7 @@ def confirmed_crossing(rows, target):
     return next(
         (
             b
-            for a, b in zip(rows, rows[1:])
+            for a, b in itertools.pairwise(rows)
             if min(a["solve_rate"], b["solve_rate"]) >= target
         ),
         None,

@@ -1,16 +1,16 @@
 """Version-bound held-out evaluation for the live notebook comparison."""
 
-from dataclasses import dataclass
 import json
 import os
-from pathlib import Path
 import shutil
 import time
+from dataclasses import dataclass
+from pathlib import Path
 
 from torchtitan.rl.controller.controller import Controller
 
-from lab.tasks import score
 from lab.export import finalize_export
+from lab.tasks import score
 from lab.titan import completion_text
 
 

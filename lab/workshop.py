@@ -10,9 +10,9 @@ from pathlib import Path
 from IPython.display import HTML, display
 
 from lab.runner import (
-    confirmed_crossing,
     ARMS,
     RUN_DEFAULTS,
+    confirmed_crossing,
     export_path,
     read_rows,
     run_arm,

@@ -1,6 +1,8 @@
 """Apply the AMD attention selection to a dedicated, pinned TorchTitan checkout."""
-from pathlib import Path
+
 import sys
+from pathlib import Path
+
 
 def patch(root):
     registry = Path(root) / "torchtitan/rl/generator/vllm/registry.py"
@@ -15,8 +17,11 @@ def patch(root):
     if replacement in source:
         return
     if source.count(target) != 1:
-        raise RuntimeError("Unexpected source. Check out the lab's pinned TorchTitan revision.")
+        raise RuntimeError(
+            "Unexpected source. Check out the lab's pinned TorchTitan revision."
+        )
     registry.write_text(source.replace(target, replacement))
+
 
 if __name__ == "__main__":
     patch(sys.argv[1])
