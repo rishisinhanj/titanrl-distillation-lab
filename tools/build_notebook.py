@@ -35,12 +35,15 @@ def make_notebook():
             """
             # Distillation Lab
 
-            Can a smaller model learn to crack a puzzle by getting feedback on each token?
-            You'll solve a puzzle yourself, then use TitanRL to train and compare two runs
-            of the same student, one with task rewards and one with a frozen teacher.
+            Try to unlock a puzzle yourself. Then train the same starting student twice
+            on AMD GPUs and see what changes when it learns from a teacher.
 
-            For the AMD GPU run, follow the repository's setup instructions before
-            you open the notebook. The game cells run locally with Python and Jupyter.
+            **Start here.** Run the settings cell and the **Play a round** cell with
+            Shift+Enter. Vault Run is already selected. Type your answer into
+            `YOUR_ANSWER` and run that cell to see what worked.
+
+            For live training, follow the repository's AMD setup instructions and
+            select the Python kernel from that environment.
             """,
         ),
         code(
@@ -49,7 +52,8 @@ def make_notebook():
             from lab.tasks import make_puzzle
             from lab.visuals import display_lab_header, display_round
 
-            TASK = "vault"  # "vault", "monster", or "cipher"
+            # Change these settings here, then rerun the cells below.
+            TASK = "vault"  # Vault Run ("vault"), Monster Match ("monster"), or Cipher Heist ("cipher")
             SEED = 42
             PUZZLE_INDEX = 0
             RUN_GPU = False  # Set True after provisioning the AMD GPU environment.
@@ -62,12 +66,14 @@ def make_notebook():
             """
             ## 1. Play a round
 
-            **Vault Run** asks for moves that collect a key and reach the exit.
-            **Monster Type** asks you to choose the strongest move given the battle rules.
-            **Cipher Lock** asks you to decode a phrase using the clue.
+            | Game | What to enter |
+            | --- | --- |
+            | **Vault Run** | A string of U, D, L, and R moves within the budget |
+            | **Monster Match** | One letter from A to D |
+            | **Cipher Heist** | The exact decoded phrase. Generated phrases can sound unusual. |
 
-            Run the next cell to reveal your puzzle. Enter your answer using the format
-            in the mission brief. Change `PUZZLE_INDEX` in the settings cell for a fresh round.
+            Follow the mission brief, submit an answer, and use the feedback to try again.
+            For another round, change `PUZZLE_INDEX` and rerun the settings and puzzle cells.
             """,
         ),
         code(
@@ -93,12 +99,12 @@ def make_notebook():
             """
             ## 2. Check the AMD GPU setup
 
-            Set `RUN_GPU = True` in the settings cell and run that cell again. The
-            preflight prepares your session and checks the prerequisites for the
-            training cells. Run the remaining cells in order.
+            With the AMD environment prepared, use `RUN_GPU = True` in settings,
+            then run preflight. The preview shows how the original student and
+            teacher tackle your puzzle.
 
-            Preview the puzzle with the original models to see what the student
-            and teacher can already do.
+            Run the two training cells in order. Both start from the same student
+            checkpoint, use the same task, and produce a fresh checkpoint for replay.
             """,
         ),
         code(
@@ -126,10 +132,9 @@ def make_notebook():
             """
             ## 3. Train with task rewards
 
-            In GRPO, each sampled answer gets a task reward. A better answer
-            than the other attempts in its group produces a positive advantage.
-            If all answers in the group get the same reward, the group supplies
-            zero reward advantage.
+            In GRPO, the game scores each complete attempt. An attempt above its
+            group’s average reward gets a positive reward advantage. A group
+            whose rewards are all equal supplies zero reward advantage.
             """,
         ),
         code(
@@ -144,12 +149,11 @@ def make_notebook():
             """
             ## 4. Train with a frozen teacher
 
-            In on-policy distillation, the student generates its own attempts.
-            The teacher scores the tokens the student chose. When the teacher
-            assigns a sampled token higher probability than the student does,
-            that token receives a positive advantage contribution.
-
-            Both runs start from the same student checkpoint.
+            In on-policy distillation, the student samples its own attempts and a
+            frozen teacher scores each chosen token in context. If the teacher
+            assigns that token a higher probability than the student, the teacher
+            signal is positive. That gives the student feedback even when every
+            attempt in a group earns the same task reward.
             """,
         ),
         code(
@@ -164,12 +168,9 @@ def make_notebook():
             """
             ## 5. Compare the runs
 
-            Read the original student and the two live runs on the same held-out
-            puzzles. Compare how many each model solves and look for changes in
-            the kinds of mistakes the two students make.
-
-            In the token explanation, find a token the teacher would boost and a
-            token it would discourage. What task reward would the whole answer get?
+            Compare exact solves for the original student and both trained students
+            on the same held-out puzzles. Then inspect the token feedback. Can you
+            find a token the teacher would boost and one it would discourage?
             """,
         ),
         code(
@@ -185,8 +186,8 @@ def make_notebook():
             """
             ## 6. Try a fresh puzzle
 
-            Pick another puzzle number using `CHALLENGE_INDEX`. Try it yourself
-            and see how the trained students handle the same prompt.
+            Run the next cell to reveal a fresh puzzle. Try an answer before you
+            compare it with the two trained students. Change `CHALLENGE_INDEX` to swap puzzles.
             """,
         ),
         code(
@@ -195,7 +196,22 @@ def make_notebook():
             CHALLENGE_INDEX = 1
             challenge = make_puzzle(TASK, "play", CHALLENGE_INDEX, SEED)
             display_round(challenge, label="Final challenge")
+            """,
+        ),
+        code(
+            "new-answer",
+            """
+            CHALLENGE_ANSWER = ""  # Try the new puzzle before running the models.
 
+            if CHALLENGE_ANSWER.strip():
+                display_round(challenge, CHALLENGE_ANSWER, label="Your replay")
+            else:
+                print("Enter your answer in CHALLENGE_ANSWER, then run this cell again.")
+            """,
+        ),
+        code(
+            "model-replay",
+            """
             if lab is not None:
                 lab.challenge(challenge)
             """,

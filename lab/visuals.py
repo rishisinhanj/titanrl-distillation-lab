@@ -39,7 +39,7 @@ _STYLE = """
 </style>
 """
 
-_TITLES = {"vault": "Vault Run", "monster": "Monster Type", "cipher": "Cipher Lock"}
+_TITLES = {"vault": "Vault Run", "monster": "Monster Match", "cipher": "Cipher Heist"}
 _DESCRIPTIONS = {
     "vault": "Collect the key, then make it to the exit.",
     "monster": "Read the clues and pick the strongest move.",
@@ -176,8 +176,13 @@ def _monster_art(metadata):
         )
     return (
         '<dl class="lab-clue"><dt>Monster</dt>'
-        f'<dd>{_text(metadata.get("monster", ""))}</dd><dt>Weather</dt>'
-        f'<dd>{_text(metadata.get("weather", ""))}</dd></dl>{"".join(rows)}'
+        f'<dd>{_text(metadata.get("monster", ""))}</dd>'
+        f'<dt>Weakness</dt><dd>{_text(metadata.get("weakness", ""))}</dd>'
+        f'<dt>Resistance</dt><dd>{_text(metadata.get("resistance", ""))}</dd>'
+        f'<dt>Armor opening</dt><dd>{_text(metadata.get("armor_style", ""))}</dd>'
+        f'<dt>Weather</dt><dd>{_text(metadata.get("weather", ""))}</dd>'
+        f'<dt>Weather boost</dt><dd>{_text(metadata.get("weather_boost", ""))}</dd>'
+        f'</dl>{"".join(rows)}'
     )
 
 
@@ -188,6 +193,27 @@ def _cipher_art(metadata):
         f'<dd>{_text(metadata.get("key", ""))}</dd></dl>'
         f'<code class="lab-ciphertext">{_text(metadata.get("ciphertext", ""))}</code>'
     )
+
+
+def _attempt_feedback(task, result):
+    details = []
+    if task == "vault" and all(
+        field in result for field in ("legal_moves", "budget", "has_key", "reaches_exit")
+    ):
+        details.extend(
+            [
+                f'{result["legal_moves"]} of {result["budget"]} moves taken',
+                "Key collected" if result["has_key"] else "Key still in the vault",
+                "At the exit" if result["reaches_exit"] else "Away from the exit",
+            ]
+        )
+    elif task == "monster" and result.get("score") is not None:
+        details.append(f'Move score {result["score"]} · best available {result["best_score"]}')
+    elif task == "cipher" and result.get("valid") and "matched_characters" in result:
+        details.append(
+            f'Character agreement {result["matched_characters"]} of {result["total_characters"]}'
+        )
+    return " · ".join(details)
 
 
 def round_html(puzzle, response=None, label="Your turn"):
@@ -207,14 +233,16 @@ def round_html(puzzle, response=None, label="Your turn"):
     if result is not None:
         status = "Unlocked" if result["solved"] else "Try another answer"
         if not result.get("valid", True):
-            status = "Check the answer format"
+            status = "Check the route and move format" if task == "vault" else "Check the answer format"
+        details = _attempt_feedback(task, result)
         progress = result.get("progress")
         completion = ""
         if isinstance(progress, (int, float)):
             completion = f"<p>Progress credit {progress:.0%}</p>"
+        details_html = f'<p>{_text(details)}</p>' if details else ""
         feedback = (
             f'<section class="lab-result"><h3>{status}</h3>{completion}'
-            f'<pre class="lab-response">{_text(response)}</pre></section>'
+            f'{details_html}<pre class="lab-response">{_text(response)}</pre></section>'
         )
     title = _TITLES.get(task, task)
     subtitle = _DESCRIPTIONS.get(task, "")
@@ -245,7 +273,7 @@ def display_lab_header():
         '<div><h2>Distillation Lab</h2>'
         '<p>Can you teach a smaller model to solve your puzzle?</p></div></header>'
         '<div class="lab-body"><div><h3>Choose a puzzle</h3>'
-        '<p class="lab-prompt">Vault Run · Monster Type · Cipher Lock</p></div>'
+        '<p class="lab-prompt">Vault Run · Monster Match · Cipher Heist</p></div>'
         '<div><h3>Complete the mission</h3>'
         '<p class="lab-prompt">Play a round, train two students on AMD GPUs, '
         'then challenge them with a fresh puzzle.</p></div></div></section>'
