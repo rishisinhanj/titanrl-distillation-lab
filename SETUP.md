@@ -2,6 +2,17 @@
 
 Prepare the environment and checkpoints before starting the workshop clock. The notebook runs live GRPO and on-policy distillation on one Linux host with eight visible AMD Instinct MI355X GPUs. Its recipe uses two trainer GPUs and four generator GPUs for each arm. Students can use the notebook from their local browser through an SSH tunnel.
 
+## Get the notebook
+
+Clone the whole repository so the notebook can import its local puzzle, scoring and training code.
+
+```bash
+git clone https://github.com/rishisinhanj/titanrl-distillation-lab.git
+cd titanrl-distillation-lab
+```
+
+**Playing without a GPU?** Open `Distillation_Lab.ipynb` in JupyterLab with Python 3.11 or newer. Set `RUN_GPU = False` before running the first code cell. You can skip the remaining setup. The optional keypad exercise uses recorded test responses checked into this repository.
+
 ## 1. Prepare the host
 
 - Use a Linux MI355X host with the AMD GPU driver, a rootful Docker daemon with host networking, and `iproute2` on the host. The launcher runs the container as your host user. That user needs access to `/dev/kfd` and the GPU render devices.
