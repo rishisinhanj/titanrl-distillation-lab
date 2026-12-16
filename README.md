@@ -1,3 +1,5 @@
+> This edition starts with **Prism Lock**. Use the [main workshop](https://github.com/rishisinhanj/titanrl-distillation-lab) for the original comparison. Benchmark claims below refer only to the named tasks.
+
 # Prism Lock · Can a small model crack the vault?
 
 [Open the notebook](Distillation_Lab.ipynb) · [Prepare an AMD node](SETUP.md) · [See a completed Race with spoilers](results/prism-cue-300/example.ipynb) · [Measured results](results/README.md) · [Experiment design](docs/experiment.md)
