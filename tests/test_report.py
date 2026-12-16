@@ -43,6 +43,10 @@ class ReportTests(unittest.TestCase):
             for seed in (42, 43, 44):
                 (root / f"prism-{seed}/pair.json").rename(root / f"seed-{seed}.json")
             self.assertEqual(len(load_pairs(root)), 3)
+            entry["evaluation_seed"] = 299
+            (root / "seed-44.json").write_text(json.dumps(entry))
+            with self.assertRaisesRegex(ValueError, "Mixed test suites"):
+                load_pairs(root)
             (root / "seed-44.json").unlink()
             with self.assertRaisesRegex(ValueError, "incomplete"):
                 load_pairs(root)

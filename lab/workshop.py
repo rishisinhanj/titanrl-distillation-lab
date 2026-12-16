@@ -18,7 +18,7 @@ from lab.runner import (
     run_arm,
     run_process,
 )
-from lab.tasks import TASKS
+from lab.tasks import TASKS, score
 from lab.trace import display_trace
 from lab.visuals import display_round
 
@@ -256,22 +256,28 @@ def show_comparison(rows, targets=()):
     for target in targets:
         for line in milestone_lines(rows, target):
             print(line)
+    # A well-formed guess and an exact solve are different outcomes.
     table = []
     for arm, label in ARMS.items():
         start, end = rows[arm][0], rows[arm][-1]
+        valid = sum(
+            score(sample["puzzle"], sample["response"])["valid"]
+            for sample in end["samples"]
+        )
         table.append(
             f"<tr><th>{escape(label)}</th><td>{start['solved']}/{start['puzzles']}</td>"
             f"<td>{end['solved']}/{end['puzzles']}</td>"
             f"<td>{100 * (end['solve_rate'] - start['solve_rate']):+.1f} pp</td>"
+            f"<td>{valid}/{end['puzzles']}</td>"
             f"<td>{end['elapsed_s'] / 60:.2f} min</td></tr>"
         )
     display(
         HTML(
-            "<table><thead><tr><th>Live run</th><th>Before</th><th>After</th>"
-            "<th>Change</th><th>Through final evaluation</th></tr></thead><tbody>"
+            "<table><thead><tr><th>Live run</th><th>Solved before</th><th>Solved after</th>"
+            "<th>Change</th><th>Valid after</th><th>Through final evaluation</th></tr></thead><tbody>"
             + "".join(table)
             + "</tbody></table>"
             "<p>Time runs from process launch through each evaluation. Export finalization and shutdown follow the last point. A single run can be noisy. "
-            "The change is in percentage points (pp).</p>"
+            "Change is in percentage points (pp). Valid answers follow the rules, even when incorrect.</p>"
         )
     )

@@ -49,6 +49,11 @@ def audit(pair):
         masks.append(rows[0]["solve_mask"])
         previous = 0
         for row in rows:
+            if "evaluation_seed" in pair:
+                require(
+                    row["solved"] <= row["valid"] <= row["puzzles"],
+                    "Invalid count of well-formed answers",
+                )
             mask = row["solve_mask"]
             require(
                 row["puzzles"] == len(mask) == 128 and set(mask) <= {"0", "1"},
@@ -161,6 +166,9 @@ def load_pairs(folder):
         pairs.append(pair)
     require(len(pairs) == 3, "The three-seed comparison is incomplete")
     require(len({p["task"] for p in pairs}) == 1, "Mixed games")
+    require(
+        len({p.get("evaluation_seed", 42) for p in pairs}) == 1, "Mixed test suites"
+    )
     require(len({p.get("steps", 100) for p in pairs}) == 1, "Mixed training horizons")
     require(len({p["lab_sha256"] for p in pairs}) == 1, "Mixed workshop builds")
     return pairs
@@ -262,6 +270,7 @@ def main():
             stock["filter_control"]
             and stock["task"] == pairs[0]["task"]
             and stock["seed"] == 42
+            and stock.get("evaluation_seed", 42) == pairs[0].get("evaluation_seed", 42)
             and stock.get("steps", 100) == pairs[0].get("steps", 100)
             and stock["lab_sha256"] == pairs[0]["lab_sha256"],
             "Unexpected control",

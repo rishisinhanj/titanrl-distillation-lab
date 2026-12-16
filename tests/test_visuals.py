@@ -127,6 +127,18 @@ class TestVisuals(TestCase):
         self.assertIn('aria-label="Slot 5: 9, miss"', scored)
         self.assertNotIn(puzzle["answer"], scored)
 
+    def test_format_error_is_not_a_wrong_deduction(self):
+        for task in ("prism", "keypad", "night", "loot"):
+            with self.subTest(task=task):
+                puzzle = make_puzzle(task, "play", 0, 42)
+                raw = " ".join(puzzle["answer"])
+                panel = round_html(puzzle, raw)
+                self.assertIn(raw, panel)
+                self.assertIn("Check the answer format", panel)
+                self.assertNotIn("Progress credit", panel)
+                self.assertNotIn('class="lab-cell lab-miss"', panel)
+                self.assertEqual(panel.count(">Empty</span>"), len(puzzle["answer"]))
+
     def test_cipher_does_not_reveal_plaintext(self):
         puzzle = {
             "task": "cipher",

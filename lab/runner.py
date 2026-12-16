@@ -38,6 +38,10 @@ def validate_run(folder, config):
     steps, freq = int(config["LAB_STEPS"]), int(config["LAB_EVAL_EVERY"])
     split = config["LAB_SPLIT"]
     eval_seed = evaluation_seed(config["LAB_TASK"], split, int(config["LAB_SEED"]))
+    if config.get("evaluation_seed", eval_seed) != eval_seed:
+        raise ValueError(
+            "Evaluation seed differs from this recipe. Check the workshop version."
+        )
     puzzles = [make_puzzle(config["LAB_TASK"], split, i, eval_seed) for i in range(n)]
     expected = [*range(0, steps, freq), steps]
     if [row["step"] for row in rows] != expected:
@@ -185,6 +189,9 @@ def run_arm(root, arm, config, on_update=print):
     manifest = {
         **config,
         "arm": arm,
+        "evaluation_seed": evaluation_seed(
+            config["LAB_TASK"], config["LAB_SPLIT"], int(config["LAB_SEED"])
+        ),
         "LAB_LAUNCH_MONOTONIC": time.monotonic(),
         "started_epoch": time.time(),
     }
@@ -234,7 +241,7 @@ def run_arm(root, arm, config, on_update=print):
         progress=progress,
     )
     progress(duration)
-    rows = validate_run(folder, config)
+    rows = validate_run(folder, manifest)
     if int(config.get("LAB_EXPORT", 1)):
         exported = export_path(folder, config["LAB_STEPS"])
         if not (exported / "config.json").exists() or not any(

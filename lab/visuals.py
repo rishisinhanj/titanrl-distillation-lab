@@ -416,6 +416,9 @@ def _chest_art(metadata):
 
 
 def _pin_slots(length, result=None):
+    if result and not result.get("valid", True):
+        # Formatting errors tell us nothing about the player's deductions.
+        result = None
     digits = (result or {}).get("prediction") or ""
     matches = (result or {}).get("matches") or []
     tiles = []
@@ -531,7 +534,7 @@ def round_html(puzzle, response=None, label="Your turn"):
         details = _attempt_feedback(task, result)
         progress = result.get("progress")
         completion = ""
-        if isinstance(progress, (int, float)):
+        if isinstance(progress, (int, float)) and result.get("valid", True):
             completion = f"<p>Progress credit {progress:.0%}</p>"
         details_html = f"<p>{_text(details)}</p>" if details else ""
         feedback = (
@@ -559,7 +562,7 @@ def display_round(puzzle, response=None, label="Your turn"):
 
 
 def display_lab_header():
-    """Open the lab with its mission and three available games."""
+    """Show the workshop steps and the available games."""
     from IPython.display import HTML, display
 
     display(
@@ -568,7 +571,7 @@ def display_lab_header():
             "<div><h2>Distillation Lab</h2>"
             "<p>Can you teach a smaller model to solve your puzzle?</p></div></header>"
             '<div class="lab-body"><div><h3>Choose a puzzle</h3>'
-            '<p class="lab-prompt">Vault Code · Treasure Sweep<br>Vault Run · Monster Match · Cipher Heist</p></div>'
+            '<p class="lab-prompt">Prism Lock · Vault Code · Midnight Vault<br>Treasure Sweep · Vault Run · Monster Match · Cipher Heist</p></div>'
             "<div><h3>Complete the mission</h3>"
             '<p class="lab-prompt">Play a round, train two students on AMD GPUs, '
             "then challenge them with a fresh puzzle.</p></div></div></section>"

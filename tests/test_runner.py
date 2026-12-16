@@ -62,6 +62,11 @@ class ValidationTests(unittest.TestCase):
     def test_accepts_final_partial_interval_and_common_test_seed(self):
         self.assertEqual(self.validate(), self.rows)
 
+    def test_unexpected_evaluation_seed_fails_before_grading(self):
+        self.config["evaluation_seed"] = 43
+        with self.assertRaisesRegex(ValueError, "Evaluation seed"):
+            self.validate()
+
     def test_mixed_policy_must_fail(self):
         self.rows[1]["samples"][0]["min_policy_version"] = 1
         with self.assertRaisesRegex(ValueError, "Mixed policy"):

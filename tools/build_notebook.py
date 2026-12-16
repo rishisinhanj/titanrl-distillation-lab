@@ -53,11 +53,12 @@ def make_notebook(task="prism"):
             **Start here.** Run the settings cell and the **Play a round** cell with
             Shift+Enter. Type your guess into `YOUR_ANSWER` and run the cell to check it.
 
-            Choose one mode before you start training.
+            For puzzle play alone, set `RUN_GPU = False`. For the training workshop,
+            choose one mode before you start.
 
             - **Quick** gives each student 100 updates. Look for the first signs of learning.
-            - **Race** gives each student 300 updates. In Prism Lock, which one
-              solves at least 32 of 128 unseen locks first? Does it still lead at the end?
+            - **Race** gives each student 300 updates. Which student reaches
+              32 of 128 exact solves at two consecutive checks first? Does it still lead at the end?
 
             For live training, follow the repository's AMD setup instructions and
             select the Python kernel from that environment.
@@ -216,8 +217,9 @@ def make_notebook(task="prism"):
 
             Compare how soon each student hit the milestone with how many locks
             it opened at the end. If a student never confirmed a milestone, its
-            finish time is unknown. Then look for one token the teacher would
-            encourage and one it would discourage.
+            finish time is unknown. **Valid after** counts answers in the required
+            format at the last check. How many were valid but wrong? Then pick
+            a token in the table below. Would the teacher encourage it or discourage it?
 
             The trace replays the sampled token IDs with the original student and
             teacher. It illustrates the calculation. The live trainer can be a few
