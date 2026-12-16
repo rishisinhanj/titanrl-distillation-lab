@@ -2,6 +2,24 @@
 
 We tested two copies of Qwen3‑1.7B on a single AMD Instinct MI355X node. GRPO used puzzle scores, including credit for matching digits. On-policy distillation used token feedback from a frozen Qwen3‑8B. We compared the time it took to solve at least 32 of 128 held-out locks at two consecutive evaluations. The clock stops at the second qualifying evaluation and includes model loading and evaluation.
 
+## Prism Lock · Race with the format cue
+
+**Distillation confirmed 25% in 60 updates in all three pairs. GRPO needed 80 updates in all three.** The median paired wall-clock lead was 9.5 seconds, with individual differences of 20.8, 4.6 and 9.5 seconds. GRPO finished with a higher solve rate in every pair. The headline comparison retains equal-reward groups in both methods.
+
+| Seed | GRPO start → end | Distillation start → end | Seconds to 25%, GRPO / distillation | Seconds to 50%, GRPO / distillation |
+| --- | ---: | ---: | ---: | ---: |
+| [42](prism-cue-300/seed-42.json) | 4 → 126 | 4 → 123 | 226.9 / 206.2 | 248.2 / 228.9 |
+| [43](prism-cue-300/seed-43.json) | 4 → 124 | 4 → 121 | 210.1 / 205.5 | 231.5 / 228.8 |
+| [44](prism-cue-300/seed-44.json) | 4 → 128 | 3 → 113 | 212.7 / 203.2 | 212.7 / 226.8 |
+
+At 50%, distillation got there first twice. The median paired lead was 2.6 seconds. In seed 44 GRPO confirmed both targets at update 80 and reached 50% first by 14.1 seconds. At the last check, mean exact solves were **98.4% for GRPO and 93.0% for distillation**. All counts are out of 128. Initial solve flags differed on 0, 0 and 1 puzzles.
+
+Each run used 9,600 training samples and logged 9,696 attempts. The clock includes model startup, so the improvement in wall time is smaller than the 25% reduction in updates to the first target. We checked every 20 updates. The table gives observed confirmation times and does not estimate what happened between checks. Three training seeds on one test suite give a demonstration of this particular setup. They cannot establish a general speedup.
+
+![Race solve rates for three paired seeds on AMD Instinct MI355X](prism-cue-300/comparison.png)
+
+The [recorded answers](prism-cue-300/answers.json) and [separate formatting checks](prism-cue-300/spacing.json) cover all six runs at every evaluation. For the meaning of the extra check, see the Quick experiment below. We chose Race as the workshop default after both methods confirmed both targets across all three seeds.
+
 ## Prism Lock · Quick with the format cue
 
 After a student switched to prose in the original study, we gave **both** methods the words `Final PIN: ` as prompt context and reserved a fresh set of 128 PINs. The cue passed our [development check](DEVELOPMENT.md#teaching-the-student-how-to-enter-an-answer). The held-out study below exposed another way to miss the format.
@@ -90,11 +108,13 @@ The separate [filtered GRPO control](keypad/filter-incomplete.json) stopped afte
 
 ## Reproduce or audit
 
-The [study snapshot](https://github.com/rishisinhanj/titanrl-distillation-lab/tree/study-v1) fixes the original code and recipe. See the [protocol](../docs/experiment.md) for the training budget, seed order, scoring and control. All three training seeds use the same suite and hardware. They do not establish a general ranking across tasks, student models or GPU systems.
+The [cue study snapshot](https://github.com/rishisinhanj/titanrl-distillation-lab/tree/study-v2) fixes the follow-up benchmark. The [original study snapshot](https://github.com/rishisinhanj/titanrl-distillation-lab/tree/study-v1) fixes the original code and recipe. See the [protocol](../docs/experiment.md) for the training budget, seed order, scoring and control. All three training seeds use the same suite and hardware. They do not establish a general ranking across tasks, student models or GPU systems.
 
 From the repository root, run the following command with Python 3.11 or newer to recompute solve counts, both milestones and paired time differences. Add the optional flag to rebuild the figure with Matplotlib.
 
 ~~~bash
+python results/report.py --folder results/prism-cue-300 --plot
+python results/report.py --folder results/prism-cue
 python results/report.py --folder results/prism
 python results/report.py --folder results/prism-300 --plot
 python results/report.py --folder results/keypad
