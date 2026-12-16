@@ -1,0 +1,42 @@
+# What happened on AMD GPUs
+
+We tested two copies of Qwen3‑1.7B on a single AMD Instinct MI355X node. GRPO used puzzle scores, including credit for matching digits. On-policy distillation used token feedback from a frozen Qwen3‑8B. We compared the time it took to solve at least 32 of 128 held-out locks at two consecutive evaluations. The clock stops at the second qualifying evaluation and includes model loading and evaluation.
+
+## Prism Lock · Original 100-update comparison
+
+**Distillation reached 25% sooner in two of the three pairs. Neither student confirmed 25% in the third.** There is no measured three-seed speedup. The table links to the individual records, including a solve flag per puzzle at each check.
+
+| Training seed | GRPO start → end | Distillation start → end | GRPO time to 25% | Distillation time to 25% | Earlier finish |
+| --- | ---: | ---: | ---: | ---: | --- |
+| [42](prism/seed-42.json) | 6 → 21 | 6 → 0 | Unconfirmed | Unconfirmed | Neither |
+| [43](prism/seed-43.json) | 6 → 42 | 5 → 68 | 231.4 s | 202.7 s | Distillation by 28.7 s |
+| [44](prism/seed-44.json) | 6 → 49 | 5 → 75 | 233.7 s | 226.4 s | Distillation by 7.4 s |
+
+All counts are out of 128. Mean final solve rates were 29.2% for GRPO and 37.2% for distillation. Only the distilled student in seed 44 confirmed the secondary 50% target, at 249.5 seconds. Initial solve flags differed on 0, 1 and 1 puzzles respectively. Each arm consumed 3,200 training samples and recorded 3,296 attempts, including sampling ahead of the trainer.
+
+![Exact solves by optimizer update and elapsed time, including the failed seed](prism/comparison.png)
+
+### Why did the first pair diverge?
+
+The distilled student switched to prose. At step zero, 127 of its 128 attempts were well-formed PINs. At step 20, none were. From update 40 through 100, every prompt produced the same unfinished opening sentence. The 16-token limit cut off the answer. [The format audit](prism/format-observations.json) reports the number of valid PINs, distinct responses and most common invalid reply for every check. This describes the observed failure without assigning a cause.
+
+The [worked notebook](prism/example.ipynb) is a different live run with exports enabled. It used seed 42 and finished at 10/128 for GRPO and 74/128 for distillation. The repeated study disabled checkpoint export in both arms. Sampling and training overlap, and a fixed seed does not ensure identical distributed runs. We kept the unsuccessful trial and the successful notebook run.
+
+### What if GRPO drops tied groups?
+
+In the separate [seed 42 filter control](prism/filter-control.json), GRPO dropped groups with no reward variance, restoring TitanRL's default filter. It finished at **59/128** and confirmed 25% in 225.7 seconds. The corresponding matched GRPO run finished at 21/128. Both used 3,200 training samples, but the filtered arm logged 6,336 attempts versus 3,296 without the filter. This is one control run. It shows why changing the GRPO sampling policy can change the comparison.
+
+### What if GRPO gets more time?
+
+We specified a separate 300-update recipe after the development pilot. Both methods restart from the same base weights, and the learning rate decays over 300 updates. In [one development pair](prism/development-300.json), distillation confirmed 25% in 200.2 seconds and GRPO in 308.1 seconds. GRPO eventually overtook distillation and finished at 125/128 versus 107/128. This is development evidence, separate from both the held-out table and the notebook clock.
+
+## Reproduce or audit
+
+The [study snapshot](https://github.com/rishisinhanj/titanrl-distillation-lab/tree/study-v1) fixes the original code and recipe. See the [protocol](../docs/experiment.md) for the training budget, seed order, scoring and control. All three training seeds use the same suite and hardware. They do not establish a general ranking across tasks, student models or GPU systems.
+
+From the repository root, run the following command with Python 3.11 or newer to recompute solve counts, both milestones and paired time differences. Add the optional flag to rebuild the figure with Matplotlib.
+
+~~~bash
+python results/report.py --folder results/prism
+python results/report.py --folder results/prism --plot
+~~~

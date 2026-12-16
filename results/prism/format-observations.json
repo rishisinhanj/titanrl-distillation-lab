@@ -1,0 +1,290 @@
+{
+  "42": {
+    "grpo": [
+      {
+        "step": 0,
+        "valid": 127,
+        "distinct_responses": 127,
+        "most_frequent_invalid": [
+          "3 5 2 4 7",
+          1
+        ]
+      },
+      {
+        "step": 20,
+        "valid": 128,
+        "distinct_responses": 124,
+        "most_frequent_invalid": null
+      },
+      {
+        "step": 40,
+        "valid": 120,
+        "distinct_responses": 128,
+        "most_frequent_invalid": [
+          "7 3 0 5 8",
+          1
+        ]
+      },
+      {
+        "step": 60,
+        "valid": 128,
+        "distinct_responses": 127,
+        "most_frequent_invalid": null
+      },
+      {
+        "step": 80,
+        "valid": 128,
+        "distinct_responses": 128,
+        "most_frequent_invalid": null
+      },
+      {
+        "step": 100,
+        "valid": 128,
+        "distinct_responses": 128,
+        "most_frequent_invalid": null
+      }
+    ],
+    "opd": [
+      {
+        "step": 0,
+        "valid": 127,
+        "distinct_responses": 127,
+        "most_frequent_invalid": [
+          "3 5 2 4 7",
+          1
+        ]
+      },
+      {
+        "step": 20,
+        "valid": 0,
+        "distinct_responses": 5,
+        "most_frequent_invalid": [
+          "We are given a set of clues where each color represents a unique digit. We",
+          74
+        ]
+      },
+      {
+        "step": 40,
+        "valid": 0,
+        "distinct_responses": 1,
+        "most_frequent_invalid": [
+          "We are given a set of clues where each color corresponds to a unique digit.",
+          128
+        ]
+      },
+      {
+        "step": 60,
+        "valid": 0,
+        "distinct_responses": 1,
+        "most_frequent_invalid": [
+          "We are given a set of clues where each color corresponds to a unique digit.",
+          128
+        ]
+      },
+      {
+        "step": 80,
+        "valid": 0,
+        "distinct_responses": 1,
+        "most_frequent_invalid": [
+          "We are given a set of clues where each color corresponds to a unique digit.",
+          128
+        ]
+      },
+      {
+        "step": 100,
+        "valid": 0,
+        "distinct_responses": 1,
+        "most_frequent_invalid": [
+          "We are given a set of clues where each color corresponds to a unique digit.",
+          128
+        ]
+      }
+    ]
+  },
+  "43": {
+    "grpo": [
+      {
+        "step": 0,
+        "valid": 127,
+        "distinct_responses": 127,
+        "most_frequent_invalid": [
+          "3 5 2 4 7",
+          1
+        ]
+      },
+      {
+        "step": 20,
+        "valid": 126,
+        "distinct_responses": 128,
+        "most_frequent_invalid": [
+          "406865",
+          1
+        ]
+      },
+      {
+        "step": 40,
+        "valid": 128,
+        "distinct_responses": 127,
+        "most_frequent_invalid": null
+      },
+      {
+        "step": 60,
+        "valid": 128,
+        "distinct_responses": 127,
+        "most_frequent_invalid": null
+      },
+      {
+        "step": 80,
+        "valid": 128,
+        "distinct_responses": 128,
+        "most_frequent_invalid": null
+      },
+      {
+        "step": 100,
+        "valid": 128,
+        "distinct_responses": 128,
+        "most_frequent_invalid": null
+      }
+    ],
+    "opd": [
+      {
+        "step": 0,
+        "valid": 127,
+        "distinct_responses": 126,
+        "most_frequent_invalid": [
+          "3 5 2 4 7",
+          1
+        ]
+      },
+      {
+        "step": 20,
+        "valid": 100,
+        "distinct_responses": 127,
+        "most_frequent_invalid": [
+          "2 5 9 6 1",
+          1
+        ]
+      },
+      {
+        "step": 40,
+        "valid": 128,
+        "distinct_responses": 125,
+        "most_frequent_invalid": null
+      },
+      {
+        "step": 60,
+        "valid": 128,
+        "distinct_responses": 127,
+        "most_frequent_invalid": null
+      },
+      {
+        "step": 80,
+        "valid": 128,
+        "distinct_responses": 127,
+        "most_frequent_invalid": null
+      },
+      {
+        "step": 100,
+        "valid": 128,
+        "distinct_responses": 128,
+        "most_frequent_invalid": null
+      }
+    ]
+  },
+  "44": {
+    "grpo": [
+      {
+        "step": 0,
+        "valid": 127,
+        "distinct_responses": 127,
+        "most_frequent_invalid": [
+          "3 5 2 4 7",
+          1
+        ]
+      },
+      {
+        "step": 20,
+        "valid": 128,
+        "distinct_responses": 126,
+        "most_frequent_invalid": null
+      },
+      {
+        "step": 40,
+        "valid": 128,
+        "distinct_responses": 128,
+        "most_frequent_invalid": null
+      },
+      {
+        "step": 60,
+        "valid": 126,
+        "distinct_responses": 128,
+        "most_frequent_invalid": [
+          "7 8 0 4 9",
+          1
+        ]
+      },
+      {
+        "step": 80,
+        "valid": 121,
+        "distinct_responses": 128,
+        "most_frequent_invalid": [
+          "7 8 0 4 9",
+          1
+        ]
+      },
+      {
+        "step": 100,
+        "valid": 125,
+        "distinct_responses": 128,
+        "most_frequent_invalid": [
+          "7 8 0 4 9",
+          1
+        ]
+      }
+    ],
+    "opd": [
+      {
+        "step": 0,
+        "valid": 127,
+        "distinct_responses": 127,
+        "most_frequent_invalid": [
+          "3 5 2 4 7",
+          1
+        ]
+      },
+      {
+        "step": 20,
+        "valid": 115,
+        "distinct_responses": 128,
+        "most_frequent_invalid": [
+          "1 5 6 4 2",
+          1
+        ]
+      },
+      {
+        "step": 40,
+        "valid": 128,
+        "distinct_responses": 127,
+        "most_frequent_invalid": null
+      },
+      {
+        "step": 60,
+        "valid": 128,
+        "distinct_responses": 128,
+        "most_frequent_invalid": null
+      },
+      {
+        "step": 80,
+        "valid": 128,
+        "distinct_responses": 128,
+        "most_frequent_invalid": null
+      },
+      {
+        "step": 100,
+        "valid": 128,
+        "distinct_responses": 128,
+        "most_frequent_invalid": null
+      }
+    ]
+  }
+}
