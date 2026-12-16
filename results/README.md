@@ -30,6 +30,22 @@ In the separate [seed 42 filter control](prism/filter-control.json), GRPO droppe
 
 We specified a separate 300-update recipe after the development pilot. Both methods restart from the same base weights, and the learning rate decays over 300 updates. In [one development pair](prism/development-300.json), distillation confirmed 25% in 200.2 seconds and GRPO in 308.1 seconds. GRPO eventually overtook distillation and finished at 125/128 versus 107/128. This is development evidence, separate from both the held-out table and the notebook clock.
 
+## Vault Code · A simpler lookup puzzle
+
+This game gives the player the full key. It makes the difference between learning in fewer updates and learning in less time easy to see. **GRPO reached 25% sooner in all three pairs. Distillation reached 50% sooner in all three.** The median lead was 9.1 seconds for GRPO at the first target and 9.1 seconds for distillation at the second. These small gaps include model startup and can be sensitive to runtime variability.
+
+| Seed | GRPO start → end | Distillation start → end | Seconds to 25%, GRPO / distillation | Seconds to 50%, GRPO / distillation |
+| --- | ---: | ---: | ---: | ---: |
+| [42](keypad/seed-42.json) | 17 → 121 | 17 → 126 | 173.0 / 174.7 | 190.8 / 174.7 |
+| [43](keypad/seed-43.json) | 17 → 102 | 17 → 128 | 160.4 / 171.6 | 196.2 / 191.1 |
+| [44](keypad/seed-44.json) | 16 → 99 | 17 → 126 | 160.8 / 169.9 | 179.0 / 169.9 |
+
+All counts are out of 128. The mean final exact-solve rates were 83.9% for GRPO and 99.0% for distillation. In seed 42 distillation confirmed 25% in 40 steps and GRPO took 60, yet GRPO reached the target 1.7 seconds earlier on the clock.
+
+![Vault Code solve rates by update and elapsed time](keypad/comparison.png)
+
+The separate [filtered GRPO control](keypad/filter-incomplete.json) stopped after logging 22 optimizer updates. TitanRL rejected 40 consecutive rollout groups as untrainable. Its two completed evaluations were 17 and 83 solves out of 128. That leaves only one check above either threshold and no final score. This interrupted control is excluded from the matched comparison.
+
 ## Reproduce or audit
 
 The [study snapshot](https://github.com/rishisinhanj/titanrl-distillation-lab/tree/study-v1) fixes the original code and recipe. See the [protocol](../docs/experiment.md) for the training budget, seed order, scoring and control. All three training seeds use the same suite and hardware. They do not establish a general ranking across tasks, student models or GPU systems.

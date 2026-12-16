@@ -244,7 +244,7 @@ def plot(pairs, path, title):
         axis.tick_params(length=0, pad=6)
         if key == "elapsed_s":
             axis.set_xlim(left=0)
-    axes[0].legend(loc="upper left", frameon=False)
+    axes[1].legend(loc="upper left", frameon=False)
     fig.text(
         0.05,
         0.043,
