@@ -34,9 +34,10 @@ tools/start_lab.sh
 Open [Distillation_Lab.ipynb](Distillation_Lab.ipynb) in JupyterLab. Use Shift+Enter one cell at a time.
 
 1. **Play.** Solve the opening vault, enter `YOUR_ANSWER` and check which digits matched.
-2. **Coach.** Click to answer two questions about a group of tied guesses and the teacher’s feedback on a single digit. Predict which student will solve more puzzles after 60 updates.
-3. **Train.** Run the GPU checks, preview both models and train first with GRPO, then with on-policy distillation. Each run starts from the same student checkpoint.
-4. **Check your prediction.** See your own update-60 scores, inspect a sampled token and try a fresh puzzle against the trained students.
+2. **Try GRPO.** Keep guess A fixed and let guess H open the lock. See why a three-digit match can go from above average to below average.
+3. **Coach.** Answer two questions about tied guesses and teacher feedback, then predict who will solve more puzzles after 60 updates.
+4. **Train.** Run the GPU checks, preview both models and train first with GRPO, then with on-policy distillation. Each run starts from the same student checkpoint.
+5. **Check your prediction.** See your own update-60 scores, inspect a sampled token and try a fresh puzzle against the trained students.
 
 Choose a mode in the first cell.
 
@@ -49,6 +50,16 @@ Choose a mode in the first cell.
 Two [earlier end-to-end workshop runs](results/README.md#recorded-workshop) with the same training recipe took **17 min 54 s and 17 min 44 s** on the prepared eight-GPU node. That includes the GPU checks, both training runs, exports, token exercise and final replay. Allow extra time for your guesses and discussion. The Docker build and model downloads happen before the session.
 
 ## How the students learn
+
+**Group Relative Policy Optimization (GRPO)** compares guesses on the same puzzle. This lab subtracts the group’s average reward from each guess’s reward. The difference is called the **advantage**. The notebook’s practice scorecard lets you change the group while holding one guess fixed.
+
+| Guess A has 3 of 5 digits right | Reward | Group average | Advantage |
+| --- | ---: | ---: | ---: |
+| Original practice group | 0.200 | 0.100 | +0.100 |
+| Only guess H changes to a full solve | 0.200 | 0.225 | −0.025 |
+| All eight guesses have three matches | 0.200 | 0.200 | 0.000 |
+
+A positive advantage encourages all the sampled digits in that guess, even the wrong ones. A teacher can evaluate each digit separately. [Work through the reward, advantage and clipped loss.](docs/experiment.md#where-the-signal-comes-from)
 
 <details>
 <summary>How can a teacher help when every attempt ties?</summary>
@@ -88,4 +99,4 @@ See [the game trials](results/DEVELOPMENT.md) for how we chose Prism Lock and an
 
 The lab uses the [TitanRL distillation PR](https://github.com/pytorch/torchtitan/pull/6807) at [a fixed revision](https://github.com/rishisinhanj/torchtitan/commit/ee84f0de7d1695b6230baaff6cc0b0b0346e27db). Recipes, puzzles and version-checked evaluation live in [lab](lab/). Each run has a fresh folder with its launch settings, metrics, sampled responses and checkpoints. No experiment-tracking account is required.
 
-The workshop structure draws on Mahdi-CV's [escape challenge](https://github.com/Mahdi-CV/amd-gpu-workshops/blob/main/notebooks/open-claw/challenge/escape-claw-text/README.md) and [Chatbot to Rap Bot](https://github.com/Mahdi-CV/rocm-vllm-notebooks/blob/main/chatbot2rapbot_vllm.ipynb).
+The prediction exercise and scorecard draw on Mahdi-CV’s [vLLM Semantic Router workshop](https://github.com/Mahdi-CV/amd-gpu-workshops/blob/main/notebooks/vllm-sr-route-one-agent-v3/route-one-agent-across-two-models-v3.ipynb). The puzzle format also draws on Mahdi-CV’s [escape challenge](https://github.com/Mahdi-CV/amd-gpu-workshops/blob/main/notebooks/open-claw/challenge/escape-claw-text/README.md) and [Chatbot to Rap Bot](https://github.com/Mahdi-CV/rocm-vllm-notebooks/blob/main/chatbot2rapbot_vllm.ipynb).

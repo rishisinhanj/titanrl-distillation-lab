@@ -74,9 +74,49 @@ The [recorded workshop](https://github.com/rishisinhanj/titanrl-distillation-lab
 
 ## Where the signal comes from
 
-For a correctly formatted PIN let **s** equal one for an exact solve and zero otherwise. Let **p** be the fraction of correct positions. Malformed PINs get zero for both. The normalized game reward is **(s + 0.5p) / 1.5**. Matching six of seven digits in Vault Code earns 2/7. Matching four of five digits in Prism Lock earns 4/15. Only the number of matching slots affects this partial credit. The chart uses **s** alone.
+### 1. Score one PIN
 
-GRPO uses relative reward within a group of attempts. A tie across the entire group gives zero reward advantage. Pure distillation gives the task reward zero weight. For each sampled token it uses **log p(teacher) − log p(student)** on that token and its prefix. A positive value means the teacher assigned a higher probability. Clipping, the optimizer and other samples also affect the update.
+**Group Relative Policy Optimization (GRPO)** trains a policy, the model’s rule for choosing its next token. On each puzzle the student samples eight complete guesses. For a valid five-digit PIN, let $s$ be 1 for an exact solve or 0 otherwise, and $m$ the number of digits in the correct position. The [workshop recipe](../lab/recipe.py) weights exact success by 1 and progress by 0.5. [TitanRL’s rubric](https://github.com/rishisinhanj/torchtitan/blob/ee84f0de7d1695b6230baaff6cc0b0b0346e27db/torchtitan/rl/rollout/rubric.py) divides by the total weight.
+
+$$r = \frac{s + 0.5(m/5)}{1.5}$$
+
+Three correct digits give $(0 + 0.5 \times 3/5) / 1.5 = 0.2$. A perfect answer gets both terms and earns 1. A malformed PIN earns zero. The evaluation chart counts only exact solves.
+
+### 2. Compare the eight guesses
+
+For guess $i$, subtract the average of all eight rewards, including its own. The result $A_i$ is its **advantage**.
+
+$$\bar r = \frac{1}{8}\sum_{j=1}^{8}r_j, \qquad A_i = r_i - \bar r$$
+
+In the practice group, the counts of matching digits are `[3, 0, 1, 1, 2, 2, 3, 0]`. These are teaching examples. They do not enter training.
+
+| What changes? | Total reward | Mean | Guess A’s advantage |
+| --- | ---: | ---: | ---: |
+| Start with the original group | 0.800 | 0.100 | 0.200 − 0.100 = **+0.100** |
+| Only H changes from zero to five matches | 1.800 | 0.225 | 0.200 − 0.225 = **−0.025** |
+| All eight guesses have three matches | 1.600 | 0.200 | 0.200 − 0.200 = **0** |
+
+Every eligible token in one answer gets the same advantage. A positive value encourages that choice after its prefix, a negative one discourages it, and zero contributes no reward gradient. This makes it possible to encourage a wrong digit inside a better-than-average guess.
+
+The pinned [advantage estimator](https://github.com/rishisinhanj/torchtitan/blob/ee84f0de7d1695b6230baaff6cc0b0b0346e27db/torchtitan/rl/rollout/advantage.py) uses a mean baseline. Standard-deviation normalization is optional in TitanRL. The workshop leaves it off. We keep tied groups in both methods for the matched comparison.
+
+### 3. See how the advantage affects one token
+
+Suppose the student that generated a digit assigned it probability 0.20 given the preceding digits. The student being trained now assigns it 0.26. The probability ratio is $\rho = 0.26/0.20 = 1.30$. This compares two student probabilities. The teacher plays no role in this ratio.
+
+[TitanRL’s GRPO loss](https://github.com/rishisinhanj/torchtitan/blob/ee84f0de7d1695b6230baaff6cc0b0b0346e27db/torchtitan/rl/trainer/losses/grpo.py) uses a symmetric clip of 0.2. For an eligible token with advantage $A$, the [per-token loss](https://github.com/rishisinhanj/torchtitan/blob/ee84f0de7d1695b6230baaff6cc0b0b0346e27db/torchtitan/rl/trainer/losses/dapo.py) is
+
+$$L = -\min\left(\rho A, \operatorname{clip}(\rho, 0.8, 1.2) A\right).$$
+
+The optimizer minimizes this term together with terms for other tokens. For $A=+0.10$, increasing the ratio past 1.2 gives this term no further benefit. For $A=-0.10$, the same increase still hurts. A ratio below 0.8 reverses which sign gets clipped. The actual probability can move outside these bounds.
+
+### 4. Replace the advantage with a teacher signal
+
+For pure on-policy distillation, the student still generates every guess. A frozen teacher scores the same token $y_t$ after the same prefix $x_t$. The [distillation code](https://github.com/rishisinhanj/torchtitan/blob/ee84f0de7d1695b6230baaff6cc0b0b0346e27db/torchtitan/rl/trainer/losses/on_policy_distillation.py) builds a new advantage per token. The workshop sets the game reward coefficient to 0 and the teacher coefficient to 1.
+
+$$A_t = \ln p_{\text{teacher}}(y_t \mid x_t) - \ln p_{\text{student}}(y_t \mid x_t).$$
+
+This value is held fixed when differentiating the same clipped loss. In the [recorded group](../results/prism-cue-300/workshop-1.json) all eight guesses earned zero. For the sampled PIN `20384`, the teacher encouraged `3` after `20` (about +0.45) and discouraged `8` after `203` (about −10.00). A teacher can also be wrong.
 
 TitanRL overlaps sampling and training. Some rollouts can be a few updates older than the trainer. The notebook's token table rescores the original sampled token IDs using both initial checkpoints, so you can inspect this calculation without storing full trainer logits. It is an illustration on recorded responses. The aggregate reverse-KL metric in TitanRL uses capped importance weighting and can be noisy.
 

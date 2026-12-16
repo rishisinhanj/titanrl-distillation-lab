@@ -47,8 +47,11 @@ def make_notebook(task="prism"):
             f"""
             # {MISSIONS[task]} · Can you beat the student?
 
-            First, solve a puzzle and coach a small model. Then train two copies of
-            Qwen3-1.7B on AMD GPUs and see which one learns faster.
+            **One puzzle → eight guesses → two ways to learn**
+
+            Solve the puzzle, calculate how much credit a guess deserves, then train
+            two copies of Qwen3-1.7B on AMD GPUs. Can a larger model give better
+            feedback than a game score?
 
             **Run one cell at a time with Shift+Enter.** The lesson uses no GPUs.
             On a laptop, set `RUN_GPU = False` for offline play and a saved Prism Lock
@@ -91,13 +94,56 @@ def make_notebook(task="prism"):
             """,
         ),
         markdown(
+            "grpo-intro",
+            """
+            ## 2. How does GRPO learn from a wrong PIN?
+
+            **Group Relative Policy Optimization (GRPO)** asks the student for several
+            guesses on the same puzzle. The policy is how the student picks its next
+            token. A token here is one digit.
+
+            **Score each guess.** For a valid five-digit PIN, let `exact` be 1 for a
+            full solve and 0 otherwise. Let `matches` count digits in the right place.
+            A solve gets weight 1 and digit accuracy gets weight 0.5. Divide by
+            their sum, 1.5, so a perfect PIN earns 1.
+
+            - **Reward** = `(exact + 0.5 × matches / 5) / 1.5`
+            - **Advantage** = `reward − average reward of all eight guesses`
+
+            **Compare the guesses.** The advantage tells us how far a guess sits above
+            or below the average. Positive encourages its sampled tokens, negative
+            discourages them, and zero gives no preference. Every digit in one guess
+            shares that signal, even a wrong digit in a good guess.
+
+            **Predict, then test.** Guess A has three correct digits. If only H changes
+            to a perfect PIN, will A still get a boost? Run the cell, select **H solves it**,
+            then **Everyone ties**. Try editing the match counts and rerun.
+            """,
+        ),
+        code(
+            "grpo-practice",
+            """
+            from lab.grpo_lesson import show_group
+
+            # Each number counts correct positions in one practice PIN, A through H.
+            matches = [3, 0, 1, 1, 2, 2, 3, 0]
+            show_group(matches)
+            """,
+        ),
+        markdown(
             "coach-intro",
             """
-            ## 2. Can a wrong answer teach the student anything?
+            With the original counts, A earns **0.200** both times. When H solves
+            the lock, the average rises from **0.100 to 0.225**. A’s advantage flips
+            from **+0.100 to −0.025**. Only the other guess changed.
 
-            Run the next cell and pick an answer to each question. We took a guess
-            from another Prism Lock puzzle and rescored it with the original student
-            and teacher. These are saved probabilities. No model is running yet.
+            This lab uses TitanRL’s mean baseline. Some GRPO variants also divide
+            by the group’s standard deviation. [See the exact recipe and loss](docs/experiment.md#where-the-signal-comes-from).
+
+            ### What if all eight guesses tie?
+
+            Try both questions below. These numbers come from a real group on another
+            lock. We rescored a sampled PIN with the original student and teacher.
             """,
         ),
         code(
@@ -111,11 +157,17 @@ def make_notebook(task="prism"):
         markdown(
             "predict",
             """
-            **Why the difference?** GRPO ranks whole guesses by game score.
-            On-policy distillation lets the student try a PIN, then asks a frozen
-            Qwen3-8B teacher to score each digit. If the teacher gives a digit higher
-            probability than the student, the signal is positive. The teacher can
-            encourage one digit and discourage another in the same wrong PIN.
+            **On-policy distillation** asks a frozen Qwen3-8B teacher to score
+            the student’s own choices. It replaces the whole-guess advantage with
+            a signal for each token. Both methods use the same clipped loss.
+
+            After `20`, the teacher gave `3` a 67.5% chance and the student gave it
+            42.8%. Take the natural log of the ratio of those probabilities.
+            A ratio above 1 gives a positive signal. Below 1 it turns negative.
+
+            - **Teacher signal** = `ln(teacher probability / student probability)`
+            - For `3`, the recorded log probabilities give `−0.393 − (−0.848) ≈ +0.455`.
+            - After `203`, the teacher discouraged `8` with a signal of **−10.00**.
 
             **Make a prediction.** Who will solve more of the 128 unseen puzzles after
             60 training updates? Enter `"distillation"`, `"grpo"` or `"tie"` below.
@@ -169,10 +221,9 @@ def make_notebook(task="prism"):
             """
             ### Train the first student with GRPO
 
-            The game rewards exact solves. PIN games also give partial credit for
-            matching digits. A guess above the group average gets a positive advantage.
-            This comparison keeps tied groups for both methods. TitanRL normally
-            drops them for GRPO.
+            Look for groups like the ones you just scored. We keep tied groups for
+            both methods to match the training budget. TitanRL normally drops them
+            for GRPO. Only exact solves count toward the evaluation score.
             """,
         ),
         code(

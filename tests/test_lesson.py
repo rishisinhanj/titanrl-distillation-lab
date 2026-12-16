@@ -68,6 +68,7 @@ class LessonTests(unittest.TestCase):
         with (
             patch.dict("sys.modules", {"lab.workshop": module}),
             patch("lab.visuals.display_round"),
+            patch("lab.grpo_lesson.show_group") as practice,
             patch("lab.lesson.coach") as quiz,
             redirect_stdout(io.StringIO()) as out,
         ):
@@ -78,6 +79,7 @@ class LessonTests(unittest.TestCase):
                 calls.append(cell["id"])
                 exec("".join(cell["source"]), namespace)  # noqa: S102 - locally generated cells
                 if cell["id"] == "prediction":
+                    practice.assert_called_once_with([3, 0, 1, 1, 2, 2, 3, 0])
                     quiz.assert_called_once()
                     workshop.assert_not_called()
                     namespace["PREDICTION"] = "grpo"
