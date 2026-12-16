@@ -46,6 +46,14 @@ Try the optional keypad exercise in the notebook or run `python -m results.spaci
 
 Each rehearsal runs the notebook in order on a prepared node, including preflight, both model previews, training, validation, both exports, token inspection and the final challenge. The automated run leaves the human answer cells blank. Add time for your own attempts and discussion. Building the environment and staging weights happen before the workshop. All rehearsals below use training seed 42, so they illustrate variability and are separate from the benchmark.
 
+### Current workshop
+
+The [executed notebook](prism-cue-300/example.ipynb) preserves the first run of the Race-first workshop, including the optional keypad exercise. [The run record](prism-cue-300/workshop-1.json) includes the environment, timings, per-puzzle flags, token trace and final challenge. Both exported students opened the fresh vault.
+
+| Run | Runtime | Seconds to 25%, GRPO / distillation | Final solves, GRPO / distillation |
+| --- | ---: | ---: | ---: |
+| [Race 1](prism-cue-300/workshop-1.json) | 17 min 54 s | 205.1 / 209.1 | 128 / 116 |
+
 ### Before the optional keypad exercise
 
 These [study-v2](https://github.com/rishisinhanj/titanrl-distillation-lab/tree/study-v2) runs used the same training recipes and format cue. Quick was still selected at launch.
