@@ -135,7 +135,7 @@ class Workshop:
         if set(self.rows) != set(ARMS):
             raise RuntimeError("Complete both live runs before comparing them.")
         show_comparison(
-            self.rows, targets=(0.25, 0.50) if self.task == "keypad" else ()
+            self.rows, targets=(0.25, 0.50) if self.task in ("keypad", "prism") else ()
         )
         self._show_replay()
 

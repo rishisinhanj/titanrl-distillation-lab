@@ -113,6 +113,7 @@ def run_pair(root, task, seed, order, config, *, deadline=None, filter_control=F
 
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
+    cli.add_argument("--task", choices=["keypad", "prism"], default="keypad")
     cli.add_argument(
         "--seeds", type=int, nargs="+", choices=[42, 43, 44], default=[42, 43, 44]
     )
@@ -138,7 +139,12 @@ def main():
     }
     (root / "plan.json").write_text(
         json.dumps(
-            {"seeds": args.seeds, "filter_control": args.filter_control}, indent=2
+            {
+                "task": args.task,
+                "seeds": args.seeds,
+                "filter_control": args.filter_control,
+            },
+            indent=2,
         )
         + "\n"
     )
@@ -147,7 +153,7 @@ def main():
             continue
         run_pair(
             root,
-            "keypad",
+            args.task,
             seed,
             ("grpo",) if args.filter_control else order,
             config,

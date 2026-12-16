@@ -7,7 +7,7 @@ from collections import deque
 from functools import lru_cache
 from itertools import product
 
-TASKS = ("keypad", "night", "loot", "vault", "monster", "cipher")
+TASKS = ("prism", "keypad", "night", "loot", "vault", "monster", "cipher")
 SPLITS = ("train", "dev", "test", "play")
 _SIZE = 5
 _DIRECTIONS = {"U": (-1, 0), "D": (1, 0), "L": (0, -1), "R": (0, 1)}
@@ -83,6 +83,8 @@ def make_puzzle(task: str, split: str, index: int, seed: int = 42) -> dict:
         raise ValueError(f"Unknown split {split!r}. Choose from {SPLITS}.")
     if not isinstance(index, int) or isinstance(index, bool) or index < 0:
         raise ValueError("index must be a nonnegative integer.")
+    if task == "prism":
+        return _prism(split, index, seed)
     if task in ("keypad", "night", "loot"):
         return _digits(task, split, index, seed)
     if task == "vault":
@@ -104,6 +106,38 @@ _COLORS = [
     "black",
     "white",
 ]
+
+
+def _prism(split, index, seed):
+    """Each color is shared by two clues, whose one shared digit is its value."""
+    rng = _rng("prism", split, index, seed)
+    size = 5
+    colors = rng.sample(_COLORS, size)
+    while True:
+        key = dict(zip(colors, rng.sample("0123456789", size), strict=True))
+        sequence = rng.sample(colors, size)
+        answer = "".join(key[color] for color in sequence)
+        if _family_split("pin", answer) == split:
+            break
+
+    clues = []
+    for i, first in enumerate(colors):
+        second = colors[(i + 1) % size]
+        digits = rng.sample([key[first], key[second]], 2)
+        clues.append({"colors": [first, second], "digits": digits})
+    rng.shuffle(clues)
+    evidence = "\n".join(
+        " ".join(clue["colors"]) + " = " + " ".join(clue["digits"]) for clue in clues
+    )
+    prompt = (
+        "Crack the vault PIN. Each color stands for a different digit. Each clue gives "
+        "two colors and their two digits, in any order. Match the colors to their digits.\n"
+        f"{evidence}\nSequence: {' '.join(sequence)}\n\n"
+        "Replace the colors in the sequence with their digits in order. Respond with "
+        f"exactly {size} digits, without spaces. Do not explain. No reasoning. No other text."
+    )
+    metadata = {"length": size, "clues": clues, "sequence": sequence}
+    return _puzzle("prism", split, index, seed, answer, prompt, answer, metadata)
 
 
 def _digits(task, split, index, seed):
@@ -628,7 +662,7 @@ def _cipher_score(puzzle, answer):
 
 def score(puzzle: dict, response: str) -> dict:
     """Grade the final answer and return JSON-safe feedback for display and reward."""
-    if puzzle["task"] in ("keypad", "night", "loot"):
+    if puzzle["task"] in ("prism", "keypad", "night", "loot"):
         return _digit_score(puzzle, response)
     answer = _answer_text(response)
     task = puzzle["task"]
