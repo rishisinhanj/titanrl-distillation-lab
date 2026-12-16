@@ -23,11 +23,11 @@ Open `Distillation_Lab.ipynb` in JupyterLab. Run the settings cell, solve the fi
 
 ## What to look for
 
-In the [three-seed comparison](results/README.md), distillation reached the 25% milestone sooner in two pairs. In the third, neither model reached it and the distilled student switched to prose. Check the answer format as well as the solve rate.
+In the [original three-seed comparison](results/README.md), distillation reached the 25% milestone sooner in two pairs. In the third, neither model reached it and the distilled student switched to prose. Those runs used the original prompt and test suite. The [follow-up](docs/experiment.md#prism-lock-follow-up-with-a-format-cue) starts both responses with the same format cue and uses fresh test PINs.
 
 Play first, then predict which model will solve more locks. Watch the two curves at 20, 40 and 60 updates. See how long it took to finish the initial evaluation, then compare the elapsed times at later checks. Can you find a group where the eight scores tie, even though the teacher strongly disagrees with one digit?
 
-In the [first live Prism Lock rehearsal](results/prism/rehearsal-1.json) both starting models solved 5 of 128 held-out locks. The GRPO student finished at 10, and the distilled student finished at 74. The [worked example](results/prism/example.ipynb) preserves that 100-update run from before the mode selector was added, including its training curves and final replay. Results vary between runs.
+In the [first live Prism Lock rehearsal without the cue](results/prism/rehearsal-1.json) both starting models solved 5 of 128 held-out locks. The GRPO student finished at 10, and the distilled student finished at 74. The [worked example](results/prism/example.ipynb) preserves that 100-update run from before the mode selector and cue were added, including its training curves and final replay. Results vary between runs.
 
 <details>
 <summary>Try the math from the worked example</summary>

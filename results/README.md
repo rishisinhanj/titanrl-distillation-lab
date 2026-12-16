@@ -20,7 +20,7 @@ All counts are out of 128. Mean final solve rates were 29.2% for GRPO and 37.2% 
 
 The distilled student switched to prose. At step zero, 127 of its 128 attempts were well-formed PINs. At step 20, none were. From update 40 through 100, every prompt produced the same unfinished opening sentence. The 16-token limit cut off the answer. [The format audit](prism/format-observations.json) reports the number of valid PINs, distinct responses and most common invalid reply for every check. This describes the observed failure without assigning a cause.
 
-The [worked notebook](prism/example.ipynb) is a different live run with exports enabled. It used seed 42 and finished at 10/128 for GRPO and 74/128 for distillation. The repeated study disabled checkpoint export in both arms. Sampling and training overlap, and a fixed seed does not ensure identical distributed runs. We kept the unsuccessful trial and the successful notebook run.
+The [worked notebook](prism/example.ipynb) is a different live run with exports enabled. It used seed 42 and finished at 10/128 for GRPO and 74/128 for distillation. The repeated study disabled checkpoint export in both arms. Sampling and training overlap, and a fixed seed does not ensure identical distributed runs. The [second rehearsal](prism/rehearsal-2.json) finished at 3/128 for GRPO and 80/128 for distillation. Both finished in under 11 minutes on the prepared host, including export and replay. Neither rehearsal supplied a paired time to 25% because GRPO never confirmed it.
 
 ### What if GRPO drops tied groups?
 
