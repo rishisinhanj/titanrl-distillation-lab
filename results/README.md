@@ -30,6 +30,20 @@ In the separate [seed 42 filter control](prism/filter-control.json), GRPO droppe
 
 We specified a separate 300-update recipe after the development pilot. Both methods restart from the same base weights, and the learning rate decays over 300 updates. In [one development pair](prism/development-300.json), distillation confirmed 25% in 200.2 seconds and GRPO in 308.1 seconds. GRPO eventually overtook distillation and finished at 125/128 versus 107/128. This is development evidence, separate from both the held-out table and the notebook clock.
 
+## Prism Lock · Original 300-update race
+
+**Both students confirmed both targets in all three pairs.** Distillation reached the primary 25% target first in seeds 42 and 44. GRPO got there first in seed 43. The median paired difference favored distillation by 25.4 seconds at 25%. At 50% the median favored GRPO by just 0.5 seconds, too small to interpret as a reliable advantage.
+
+| Seed | GRPO start → end | Distillation start → end | Seconds to 25%, GRPO / distillation | Seconds to 50%, GRPO / distillation |
+| --- | ---: | ---: | ---: | ---: |
+| [42](prism-300/seed-42.json) | 5 → 119 | 6 → 97 | 248.0 / 207.1 | 290.7 / 230.3 |
+| [43](prism-300/seed-43.json) | 6 → 121 | 6 → 103 | 187.9 / 224.2 | 229.8 / 247.2 |
+| [44](prism-300/seed-44.json) | 5 → 121 | 6 → 116 | 229.4 / 204.0 | 250.3 / 250.8 |
+
+GRPO finished with more exact solves in all three pairs, averaging **94.0%** against **82.3%** for distillation. Initial solve flags differed on 1, 0 and 1 puzzles. Each run consumed 9,600 training samples and recorded 9,696 attempts. These are fresh 300-update runs with the original prompt and a slower learning-rate decay. The 100-update runs above remain a separate experiment.
+
+![Prism Lock with the original prompt and 300 updates. The distilled student learns earlier on average, and GRPO finishes higher.](prism-300/comparison.png)
+
 ## Vault Code · A simpler lookup puzzle
 
 This game gives the player the full key. It makes the difference between learning in fewer updates and learning in less time easy to see. **GRPO reached 25% sooner in all three pairs. Distillation reached 50% sooner in all three.** The median lead was 9.1 seconds for GRPO at the first target and 9.1 seconds for distillation at the second. These small gaps include model startup and can be sensitive to runtime variability.
@@ -54,5 +68,6 @@ From the repository root, run the following command with Python 3.11 or newer to
 
 ~~~bash
 python results/report.py --folder results/prism
-python results/report.py --folder results/prism --plot
+python results/report.py --folder results/prism-300 --plot
+python results/report.py --folder results/keypad
 ~~~
