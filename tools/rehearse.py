@@ -1,5 +1,6 @@
-"""Execute every unmodified notebook cell, saving a diagnostic copy outside Git."""
+"""Execute the notebook as shipped or switch only the learner’s Race setting."""
 
+import argparse
 import os
 import tempfile
 import time
@@ -9,7 +10,7 @@ import nbformat
 from nbclient import NotebookClient
 
 
-def run():
+def run(*, race=False):
     start = time.monotonic()
     from lab.check import source_digest
 
@@ -19,6 +20,13 @@ def run():
     session = Path(tempfile.mkdtemp(prefix="rehearsal-", dir=out))
     (session / "source.sha256").write_text(source_digest() + "\n")
     nb = nbformat.read(root / "Distillation_Lab.ipynb", as_version=4)
+    if race:
+        settings = next(cell for cell in nb.cells if cell.id == "settings")
+        if settings.source.count('RUN_MODE = "quick"') != 1:
+            raise ValueError("The default mode in the notebook has changed.")
+        settings.source = settings.source.replace(
+            'RUN_MODE = "quick"', 'RUN_MODE = "race"'
+        )
     nbformat.validate(nb)
     print("Notebook diagnostics:", session, flush=True)
 
@@ -41,6 +49,7 @@ def run():
             for output in cell.get("outputs", [])
         )
         for expected in (
+            f"Ready for two independent {300 if race else 100}-step runs",
             "GRPO · completed in",
             "Distillation · completed in",
             "Session elapsed",
@@ -57,4 +66,6 @@ def run():
 
 
 if __name__ == "__main__":
-    run()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--race", action="store_true")
+    run(race=parser.parse_args().race)

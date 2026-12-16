@@ -53,6 +53,12 @@ def make_notebook(task="prism"):
             **Start here.** Run the settings cell and the **Play a round** cell with
             Shift+Enter. Type your guess into `YOUR_ANSWER` and run the cell to check it.
 
+            Choose one mode before you start training.
+
+            - **Quick** gives each student 100 updates. Look for the first signs of learning.
+            - **Race** gives each student 300 updates. Which one solves at least 32 of
+              128 unseen puzzles first? Does it still lead at the end?
+
             For live training, follow the repository's AMD setup instructions and
             select the Python kernel from that environment.
             """,
@@ -68,10 +74,14 @@ def make_notebook(task="prism"):
             # Treasure Sweep ("loot"),
             # Vault Run ("vault"), Monster Match ("monster"), or Cipher Heist ("cipher").
             TASK = "{task}"
+            RUN_MODE = "quick"  # Change to "race" for the longer comparison.
             SEED = 42
             PUZZLE_INDEX = 0
             RUN_GPU = True  # Set False to play without launching GPU training.
 
+            if RUN_MODE not in ("quick", "race"):
+                raise ValueError('Choose "quick" or "race".')
+            UPDATES = 100 if RUN_MODE == "quick" else 300
             display_lab_header()
             """,
         ),
@@ -118,6 +128,9 @@ def make_notebook(task="prism"):
             produces its own checkpoint for replay. You can retry a failed training
             cell without rerunning the other method.
 
+            Both modes start fresh. Race spreads the learning-rate decay across 300
+            updates, so the first 100 updates can differ from a Quick run.
+
             The preview and final challenge use Transformers. The training chart
             uses live TitanRL generation throughout. Greedy outputs can differ
             slightly between the two runtimes.
@@ -130,7 +143,7 @@ def make_notebook(task="prism"):
             if RUN_GPU:
                 from lab.workshop import Workshop
 
-                lab = Workshop(task=TASK, seed=SEED)
+                lab = Workshop(task=TASK, seed=SEED, steps=UPDATES)
                 lab.preflight()
             else:
                 print("GPU cells are paused. Set RUN_GPU = True to train on AMD GPUs.")
@@ -194,10 +207,16 @@ def make_notebook(task="prism"):
             ## 5. Compare the runs
 
             Compare exact solves for the original student and both trained students
-            on the same held-out puzzles. In Prism Lock and Vault Code, watch for 25%\n            and 50% exact solves. Each milestone needs two checks in a row. The time shown
-            is the second check, including model startup and evaluation.
+            on the same held-out puzzles. In Prism Lock and Vault Code, the first
+            milestone is 25% (32 of 128). The second is 50% (64 of 128).
+            Each needs two qualifying checks in a row. The time shown is the second
+            check and includes model startup and evaluation.
 
-            Then inspect the token feedback. Can you find a token the teacher\n            would boost and one it would discourage?
+            Compare how soon each student hit the milestone with how many locks
+            it opened at the end. If a student never confirmed a milestone, its
+            finish time is unknown. Then look for one token the teacher would
+            encourage and one it would discourage.
+
             The trace replays the sampled token IDs with the original student and
             teacher. It illustrates the calculation. The live trainer can be a few
             updates ahead of the model that generated the attempt. The reward
@@ -238,9 +257,13 @@ def make_notebook(task="prism"):
                     token = tokens[ROW - 1]
                     student = token["student_logprob"]
                     teacher = token["teacher_logprob"]
-                    print(f"Token {token['text']!r} at position {token['position']} · {len(tokens)} rows available")
+                    print(
+                        f"Token {token['text']!r} at position {token['position']} · {len(tokens)} rows available"
+                    )
                     print(f"Student {exp(student):.2%}   Teacher {exp(teacher):.2%}")
-                    print(f"Teacher signal = {teacher:.4f} − ({student:.4f}) = {teacher - student:+.4f}")
+                    print(
+                        f"Teacher signal = {teacher:.4f} − ({student:.4f}) = {teacher - student:+.4f}"
+                    )
                 else:
                     print(f"Choose a row from 1 to {len(tokens)}.")
             """,

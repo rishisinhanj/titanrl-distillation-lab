@@ -35,6 +35,18 @@ class NotebookTests(unittest.TestCase):
                         self.assertIsNone(cell["execution_count"])
                         self.assertEqual(cell["outputs"], [])
 
+    def test_quick_and_race_use_separate_training_horizons(self):
+        settings = next(c for c in make_notebook()["cells"] if c["id"] == "settings")
+        code = "".join(settings["source"])
+        self.assertEqual(code.count('RUN_MODE = "quick"'), 1)
+        with patch("lab.visuals.display_lab_header"):
+            for mode, steps in (("quick", 100), ("race", 300)):
+                namespace = {}
+                selected = code.replace('RUN_MODE = "quick"', f'RUN_MODE = "{mode}"')
+                exec(selected, namespace)  # noqa: S102 - exercise settings from this repo.
+                self.assertEqual(namespace["UPDATES"], steps)
+                self.assertTrue(namespace["RUN_GPU"])
+
     def test_each_selection_can_play_from_start_to_finish_without_gpu(self):
         display = ModuleType("IPython.display")
         display.HTML = str

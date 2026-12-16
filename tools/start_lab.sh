@@ -3,7 +3,7 @@ set -euo pipefail
 
 usage() {
     cat <<'HELP'
-Usage: tools/start_lab.sh [start|preflight|download-models|rehearse|benchmark]
+Usage: tools/start_lab.sh [start|preflight|download-models|rehearse [--race]|benchmark]
 
 LAB_IMAGE          Local lab image (default: titanrl-distillation-lab:latest)
 LAB_MODELS_HOST    Models directory on the Linux host (default: ./models)
@@ -23,7 +23,7 @@ if [[ "$action" == "-h" || "$action" == "--help" ]]; then
     usage
     exit 0
 fi
-if [[ $# -gt 1 && "$action" != "benchmark" ]]; then
+if [[ $# -gt 1 && "$action" != "benchmark" && "$action" != "rehearse" ]]; then
     usage >&2
     exit 2
 fi
@@ -102,8 +102,9 @@ case "$action" in
             -c 'from lab.check import inspect; print(inspect())'
         ;;
     rehearse)
+        shift
         exec docker run "${common[@]}" "${training[@]}" --entrypoint python3 "$image" \
-            -u tools/rehearse.py
+            -u tools/rehearse.py "$@"
         ;;
     benchmark)
         shift

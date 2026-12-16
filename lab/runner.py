@@ -149,6 +149,34 @@ def confirmed_crossing(rows, target):
     )
 
 
+def milestone_lines(rows, target):
+    """Show observed completion times only and suppress comparisons with missing data."""
+    yield f"{target:.0%} exact solves at two consecutive checks"
+    elapsed = {}
+    start_met = False
+    for arm, label in ARMS.items():
+        series = rows[arm]
+        crossing = confirmed_crossing(series, target)
+        if series[0]["solve_rate"] >= target:
+            start_met = True
+            yield f"{label} · already at target before training"
+        elif crossing is None:
+            last = series[-1]
+            yield f"{label} · unconfirmed after {last['step']} updates ({last['elapsed_s'] / 60:.2f} min)"
+        else:
+            elapsed[arm] = crossing["elapsed_s"]
+            yield f"{label} · {elapsed[arm] / 60:.2f} min at update {crossing['step']}"
+    if start_met:
+        yield "Skip the time comparison because a student started at the target."
+    elif len(elapsed) == len(ARMS):
+        gap = elapsed["grpo"] - elapsed["opd"]
+        if abs(gap) < 1:
+            yield "Both confirmed within one second of each other."
+        else:
+            first = ARMS["opd" if gap > 0 else "grpo"]
+            yield f"{first} confirmed {abs(gap):.0f} seconds earlier on this run."
+
+
 def run_arm(root, arm, config, on_update=print):
     """Execute one independent training arm. Never resume an earlier run."""
     label = ARMS[arm]

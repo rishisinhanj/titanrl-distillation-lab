@@ -12,8 +12,8 @@ from IPython.display import HTML, display
 from lab.runner import (
     ARMS,
     RUN_DEFAULTS,
-    confirmed_crossing,
     export_path,
+    milestone_lines,
     read_rows,
     run_arm,
     run_process,
@@ -247,20 +247,15 @@ def show_comparison(rows, targets=()):
         axes[0].set_ylabel("Exact solve rate")
         axes[0].legend(frameon=False)
         fig.suptitle(
-            "Same puzzles, two ways to measure learning", fontweight="bold", size=14
+            f"Same puzzles, two training methods · {rows['grpo'][-1]['step']} updates",
+            fontweight="bold",
+            size=14,
         )
         display(fig)
         plt.close(fig)
     for target in targets:
-        print(f"Time to {target:.0%} exact solves, confirmed at two consecutive checks")
-        for arm, label in ARMS.items():
-            crossing = confirmed_crossing(rows[arm], target)
-            message = (
-                f"{crossing['elapsed_s'] / 60:.2f} min at step {crossing['step']}"
-                if crossing
-                else "not confirmed within this run"
-            )
-            print(f"{label} · {message}")
+        for line in milestone_lines(rows, target):
+            print(line)
     table = []
     for arm, label in ARMS.items():
         start, end = rows[arm][0], rows[arm][-1]

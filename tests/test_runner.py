@@ -3,7 +3,13 @@ import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from lab.runner import confirmed_crossing, recorded_rollouts, run_process, validate_run
+from lab.runner import (
+    confirmed_crossing,
+    milestone_lines,
+    recorded_rollouts,
+    run_process,
+    validate_run,
+)
 from lab.tasks import make_puzzle
 
 
@@ -95,6 +101,24 @@ class ValidationTests(unittest.TestCase):
             recorded_rollouts(path),
             {"recorded_attempts": 2, "recorded_output_tokens": 5},
         )
+
+    def test_milestone_labels_require_two_comparable_times(self):
+        def series(start, last, seconds):
+            return [
+                {"step": i * 20, "solve_rate": n, "elapsed_s": seconds + i}
+                for i, n in enumerate((start, 0.35, last))
+            ]
+
+        rows = {"grpo": series(0.05, 0.4, 200), "opd": series(0.1, 0.5, 150)}
+        self.assertIn("50 seconds earlier", " ".join(milestone_lines(rows, 0.25)))
+        rows["grpo"] = series(0.05, 0.1, 200)
+        text = " ".join(milestone_lines(rows, 0.25))
+        self.assertIn("unconfirmed", text)
+        self.assertNotIn("earlier", text)
+        rows["grpo"] = series(0.3, 0.4, 200)
+        text = " ".join(milestone_lines(rows, 0.25))
+        self.assertIn("already at target", text)
+        self.assertNotIn("earlier", text)
 
     def test_retry_preserves_logs(self):
         path = self.root / "test.log"
