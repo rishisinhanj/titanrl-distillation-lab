@@ -1,0 +1,177 @@
+{
+  "seed": 42,
+  "split": "dev",
+  "evaluation_seed": 42,
+  "task": "prism",
+  "order": [
+    "opd",
+    "grpo"
+  ],
+  "lab_sha256": "ae8ff6e7c5638181de2378cd93986e0e4940783d9dbc02ff79157bead3c0b211",
+  "arms": {
+    "opd": {
+      "arm": "opd",
+      "wall_s": 259.63273396901786,
+      "updates": 100,
+      "mean_policy_age": 2.94,
+      "max_policy_age": 3.0,
+      "training_samples": 3200,
+      "trainable_groups": 400,
+      "metric_only_groups": 0,
+      "recorded_attempts": 3296,
+      "recorded_output_tokens": 19800,
+      "equal_reward_group_fraction": 0.345,
+      "validation": [
+        {
+          "step": 0,
+          "elapsed_s": 120.66,
+          "solved": 3,
+          "valid": 128,
+          "puzzles": 128,
+          "solve_mask": "00000000000000000000000000000000000000000000000000000000000000000010000001000000000000000000000000000000000000100000000000000000",
+          "most_common_invalid_prefix": []
+        },
+        {
+          "step": 20,
+          "elapsed_s": 155.558,
+          "solved": 11,
+          "valid": 128,
+          "puzzles": 128,
+          "solve_mask": "00000000010000000000000010010100100000000000000000000010000000000010000001010010000000000000000000000000000000000000001000000000",
+          "most_common_invalid_prefix": []
+        },
+        {
+          "step": 40,
+          "elapsed_s": 178.636,
+          "solved": 65,
+          "valid": 128,
+          "puzzles": 128,
+          "solve_mask": "00010100100011100100110010011100101000110010110001010010100010110011010011110110111011101111100100111011101000100100101101101011",
+          "most_common_invalid_prefix": []
+        },
+        {
+          "step": 60,
+          "elapsed_s": 202.406,
+          "solved": 98,
+          "valid": 128,
+          "puzzles": 128,
+          "solve_mask": "01010111100011110110111110011110111101011110100101110011101111111111011011110110111111101111101111111011111011111110111111101111",
+          "most_common_invalid_prefix": []
+        },
+        {
+          "step": 80,
+          "elapsed_s": 225.737,
+          "solved": 103,
+          "valid": 128,
+          "puzzles": 128,
+          "solve_mask": "01010111010011110110101111011111111101011111100101110111111111111111011011110110111111101111101111111111111011111110111111101111",
+          "most_common_invalid_prefix": []
+        },
+        {
+          "step": 100,
+          "elapsed_s": 249.364,
+          "solved": 106,
+          "valid": 128,
+          "puzzles": 128,
+          "solve_mask": "01110111100111110110101111011111111111011111100101110111111111111111011011110110111111101111101111111111111011111110111111101111",
+          "most_common_invalid_prefix": []
+        }
+      ],
+      "status": "complete",
+      "milestones": {
+        "25%": {
+          "met_at_start": false,
+          "confirmed_step": 60,
+          "confirmed_s": 202.406
+        },
+        "50%": {
+          "met_at_start": false,
+          "confirmed_step": 60,
+          "confirmed_s": 202.406
+        }
+      }
+    },
+    "grpo": {
+      "arm": "grpo",
+      "wall_s": 242.13273264700547,
+      "updates": 100,
+      "mean_policy_age": 2.94,
+      "max_policy_age": 3.0,
+      "training_samples": 3200,
+      "trainable_groups": 400,
+      "metric_only_groups": 0,
+      "recorded_attempts": 3296,
+      "recorded_output_tokens": 19802,
+      "equal_reward_group_fraction": 0.385,
+      "validation": [
+        {
+          "step": 0,
+          "elapsed_s": 113.873,
+          "solved": 3,
+          "valid": 128,
+          "puzzles": 128,
+          "solve_mask": "00000000000000000000000000000000000000000000000000000000000000000010000001000000000000000000000000000000000000100000000000000000",
+          "most_common_invalid_prefix": []
+        },
+        {
+          "step": 20,
+          "elapsed_s": 146.091,
+          "solved": 8,
+          "valid": 128,
+          "puzzles": 128,
+          "solve_mask": "00000000100000000000000010000000000000000000010000000000000000000010000100000010000000000000000000000000000000000000000000001001",
+          "most_common_invalid_prefix": []
+        },
+        {
+          "step": 40,
+          "elapsed_s": 167.234,
+          "solved": 14,
+          "valid": 128,
+          "puzzles": 128,
+          "solve_mask": "00000000100000100000010000010000000000000010010000000000000000000010000101000010000010000000000000000000000000000110000000001000",
+          "most_common_invalid_prefix": []
+        },
+        {
+          "step": 60,
+          "elapsed_s": 188.452,
+          "solved": 28,
+          "valid": 128,
+          "puzzles": 128,
+          "solve_mask": "10000000100111100000010010010110000000001010000000000100000000000010000101010010100010000000000001000000100000000110000101001000",
+          "most_common_invalid_prefix": []
+        },
+        {
+          "step": 80,
+          "elapsed_s": 209.855,
+          "solved": 41,
+          "valid": 128,
+          "puzzles": 128,
+          "solve_mask": "10010000100011100000011010010110001000101010011000100100000000000010000101010000110011010010000000100100100001000100100101001011",
+          "most_common_invalid_prefix": []
+        },
+        {
+          "step": 100,
+          "elapsed_s": 231.0,
+          "solved": 49,
+          "valid": 128,
+          "puzzles": 128,
+          "solve_mask": "10010000100011100000011110011110001010101010011000110100000001000010010101010000110111001010000000000100101011000100100101001011",
+          "most_common_invalid_prefix": []
+        }
+      ],
+      "status": "complete",
+      "milestones": {
+        "25%": {
+          "met_at_start": false,
+          "confirmed_step": 100,
+          "confirmed_s": 231.0
+        },
+        "50%": {
+          "met_at_start": false,
+          "confirmed_step": null,
+          "confirmed_s": null
+        }
+      }
+    }
+  }
+}
