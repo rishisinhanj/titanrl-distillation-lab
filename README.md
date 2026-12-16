@@ -37,6 +37,8 @@ Can a model **learn faster and still lose**? In the [three-seed Race benchmark](
 
 Those numbers describe the matched experiment on this node. In each run we checked 128 unseen locks every 20 updates. To finish a milestone a student had to meet it **twice in a row**. One seed favored GRPO at the harder 50% milestone. A single live run may play out differently. In the two live workshop rehearsals, distillation again used 20 fewer updates to reach 25%, but **GRPO got there 4.0 and 1.2 seconds earlier**. Can you see why the two charts tell different stories?
 
+The workshop keeps tied groups for both methods. We also [tested TitanRL’s default GRPO filter](results/README.md#what-happens-when-grpo-drops-tied-groups). Dropping ties improved Quick accuracy but required more attempts. All three filtered Race runs reached both targets and later stopped when the trainer could no longer form usable batches.
+
 **Bonus puzzle for developers.** A student scored zero on a Quick run. Did it get every digit wrong? Inspect the recorded attempts, change one keypad rule and see how many vaults would have opened. The retry leaves the official scores intact.
 
 <details>
@@ -61,17 +63,17 @@ The two live runs start from the same student weights, use the same seeded strea
 
 ## Pick another mission
 
-Change `TASK` in the first cell and rerun from the top. The timings above apply to Prism Lock.
+Change `TASK` in the first cell and rerun from the top, or open a linked edition with that game selected. Clone the whole repository to run the notebook. The timings above apply to Prism Lock.
 
 | Setting | Mission | Your move |
 | --- | --- | --- |
-| `prism` | Prism Lock | Deduce the missing color key from five scrambled pairs. |
-| `keypad` | Vault Code | Map seven colors to a PIN with a fresh key each round. |
-| `night` | Midnight Vault | Unlock a nine-digit PIN with repeated colors. |
-| `loot` | Treasure Sweep | Take the gold digits in order and skip the stone chests. |
-| `monster` | Monster Match | Find the strongest move using a monster's weakness and the weather. |
-| `vault` | Vault Run | Collect a key and find a route to the exit on a 5×5 board. |
-| `cipher` | Cipher Heist | Decode a message with a substitution, number or reversal rule. |
+| `prism` | [Prism Lock](https://github.com/rishisinhanj/titanrl-distillation-lab/blob/prism-lock-v1/Distillation_Lab.ipynb) | Deduce the missing color key from five scrambled pairs. |
+| `keypad` | [Vault Code](https://github.com/rishisinhanj/titanrl-distillation-lab/blob/vault-code-v2/Distillation_Lab.ipynb) | Map seven colors to a PIN with a fresh key each round. |
+| `night` | [Midnight Vault](https://github.com/rishisinhanj/titanrl-distillation-lab/blob/midnight-vault-v1/Distillation_Lab.ipynb) | Unlock a nine-digit PIN with repeated colors. |
+| `loot` | [Treasure Sweep](https://github.com/rishisinhanj/titanrl-distillation-lab/blob/treasure-sweep-v1/Distillation_Lab.ipynb) | Take the gold digits in order and skip the stone chests. |
+| `monster` | [Monster Match](https://github.com/rishisinhanj/titanrl-distillation-lab/blob/monster-match-v1/Distillation_Lab.ipynb) | Find the strongest move using a monster's weakness and the weather. |
+| `vault` | [Vault Run](https://github.com/rishisinhanj/titanrl-distillation-lab/blob/vault-run-v1/Distillation_Lab.ipynb) | Collect a key and find a route to the exit on a 5×5 board. |
+| `cipher` | [Cipher Heist](https://github.com/rishisinhanj/titanrl-distillation-lab/blob/cipher-heist-v1/Distillation_Lab.ipynb) | Decode a message with a substitution, number or reversal rule. |
 
 See [the game trials](results/DEVELOPMENT.md) for how we chose Prism Lock and an example where GRPO finished ahead. Vault Run and Cipher Heist are challenge modes. In initial calibration the teacher struggled with these, so they are useful for exploring where distillation can fail.
 

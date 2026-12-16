@@ -56,6 +56,18 @@ Each arm still used 3,200 training samples. Average final GRPO accuracy rose fro
 | [43](prism-cue/filtered/seed-43.json) | 25 → 61 | 5,920 | 230.6 | Unconfirmed |
 | [44](prism-cue/filtered/seed-44.json) | 27 → 74 | 7,472 | 228.3 | 249.7 |
 
+### Race controls
+
+**All three filtered runs stopped early.** Each reported 10 consecutive untrainable batches covering 40 rollout groups. The last completed evaluations still show both thresholds had been confirmed. We kept those observed times and the number of optimizer updates logged. The last observed solve count is not a 300-update result.
+
+| Seed | Updates logged | Last check | Last solves | Attempts logged | Seconds to 25% | Seconds to 50% |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| [42](prism-cue-300/filtered/seed-42.json) | 107 | 100 | 102/128 | 10,536 | 231.3 | 255.4 |
+| [43](prism-cue-300/filtered/seed-43.json) | 108 | 100 | 102/128 | 9,360 | 226.4 | 248.5 |
+| [44](prism-cue-300/filtered/seed-44.json) | 97 | 80 | 107/128 | 11,504 | 206.0 | 228.1 |
+
+For comparison, the complete matched GRPO runs logged 9,696 attempts each across 300 updates. Raw attempt counts include asynchronous generation ahead of the trainer. The early stops are specific to this filter and configuration. They do not imply that all GRPO implementations stop on this puzzle.
+
 ## Live notebook rehearsals
 
 Each rehearsal runs the notebook in order on a prepared node, including preflight, both model previews, training, validation, both exports, token inspection and the final challenge. The automated run leaves the human answer cells blank. Add time for your own attempts and discussion. Building the environment and staging weights happen before the workshop. All rehearsals below use training seed 42, so they illustrate variability and are separate from the benchmark.

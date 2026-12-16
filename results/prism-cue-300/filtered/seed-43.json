@@ -1,0 +1,84 @@
+{
+  "task": "prism",
+  "evaluation_seed": 299,
+  "steps": 300,
+  "seed": 43,
+  "order": [
+    "grpo"
+  ],
+  "filter_control": true,
+  "lab_sha256": "ae8ff6e7c5638181de2378cd93986e0e4940783d9dbc02ff79157bead3c0b211",
+  "arms": {
+    "grpo": {
+      "status": "failed",
+      "error_class": "RuntimeError",
+      "wall_s": 270.576,
+      "reason": "RuntimeError: 10 consecutive untrainable batches (40 rollout groups); check reward diversity and training-sample filters.",
+      "optimizer_updates_logged": 108,
+      "completed_evaluations": [
+        {
+          "step": 0,
+          "elapsed_s": 124.566,
+          "solved": 3,
+          "valid": 128,
+          "puzzles": 128,
+          "solve_mask": "01000000000000000000000000000000000000000100000000000000000000000000000000000000000000000000000000000000000000000001000000000000"
+        },
+        {
+          "step": 20,
+          "elapsed_s": 161.915,
+          "solved": 9,
+          "valid": 128,
+          "puzzles": 128,
+          "solve_mask": "00010000000000001000000110000000001000001000000000000000000000000000100000000000000000000000000000000000000001000000000000001000"
+        },
+        {
+          "step": 40,
+          "elapsed_s": 183.201,
+          "solved": 18,
+          "valid": 128,
+          "puzzles": 128,
+          "solve_mask": "01000000000000001010100100000000001000001000000000010100000000000000000000000000100000000000000000100000110001000001000100101000"
+        },
+        {
+          "step": 60,
+          "elapsed_s": 204.707,
+          "solved": 47,
+          "valid": 128,
+          "puzzles": 128,
+          "solve_mask": "01010000000100001010110100000001000011101001001100010111110010000010000010000000001000010000001010111000110011101100000101111111"
+        },
+        {
+          "step": 80,
+          "elapsed_s": 226.411,
+          "solved": 70,
+          "valid": 119,
+          "puzzles": 128,
+          "solve_mask": "01100000001100001011110111010010010011101101011100011111010111000111000111110001101000110100001110011101110110001101011111110101"
+        },
+        {
+          "step": 100,
+          "elapsed_s": 248.491,
+          "solved": 102,
+          "valid": 128,
+          "puzzles": 128,
+          "solve_mask": "01111111001100001111110111010111010011111111011100011111111111100111110111111111111110111111101110111101111111101111011111111111"
+        }
+      ],
+      "milestones_before_stop": {
+        "25%": {
+          "met_at_start": false,
+          "confirmed_step": 80,
+          "confirmed_s": 226.411
+        },
+        "50%": {
+          "met_at_start": false,
+          "confirmed_step": 100,
+          "confirmed_s": 248.491
+        }
+      },
+      "recorded_attempts": 9360,
+      "recorded_output_tokens": 56293
+    }
+  }
+}
