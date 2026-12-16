@@ -49,6 +49,7 @@ def source_digest():
     for pattern in (
         "Distillation_Lab.ipynb",
         "results/prism-cue/answers.json",
+        "results/prism-cue-300/workshop-1.json",
         "lab/*.py",
         "lab/*.json",
         "tools/*.py",

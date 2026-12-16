@@ -45,63 +45,36 @@ def make_notebook(task="prism"):
         markdown(
             "start",
             f"""
-            # Can you beat the student?
+            # {MISSIONS[task]} · Can you beat the student?
 
-            Your mission is **{MISSIONS[task]}**. Solve a puzzle yourself, then watch two
-            copies of the same small model learn to solve it on AMD GPUs. One gets
-            game scores. One gets advice from a larger model on each token it tries.
+            First, solve a puzzle and coach a small model. Then train two copies of
+            Qwen3-1.7B on AMD GPUs and see which one learns faster.
 
-            **Start here.** Run the settings cell and the **Play a round** cell with
-            Shift+Enter. Type your guess into `YOUR_ANSWER` and run the cell to check it.
+            **Run one cell at a time with Shift+Enter.** The lesson uses no GPUs.
+            On a laptop, set `RUN_GPU = False` for offline play and a saved Prism Lock
+            comparison. [Set up the AMD host](SETUP.md) before the live session.
 
-            For puzzle play alone, set `RUN_GPU = False`. For the training workshop,
-            choose one mode before you start.
+            ## 1. Play a round
 
-            - **Race** gives each student 300 updates. Which student reaches
-              32 of 128 exact solves at two consecutive checks first? Does it still lead at the end?
-            - **Quick** gives each student 100 updates. Look for early learning.
-              One or both students might finish before confirming the target.
-
-            For live training, follow the repository's AMD setup instructions and
-            select the Python kernel from that environment.
+            Try the puzzle before opening the hint. Type your guess into `YOUR_ANSWER`
+            in the second code cell. Keep any leading zero. Change `PUZZLE_INDEX` for a new puzzle.
             """,
         ),
         code(
             "settings",
             f"""
             from lab.tasks import make_puzzle
-            from lab.visuals import display_lab_header, display_round
+            from lab.visuals import display_round
 
-            # Change these settings here, then rerun the cells below.
-            # Prism Lock ("prism"), Vault Code ("keypad"), Midnight Vault ("night"),
-            # Treasure Sweep ("loot"), Vault Run ("vault"), Monster Match ("monster"),
-            # or Cipher Heist ("cipher").
             TASK = "{task}"
-            RUN_MODE = "{default_mode}"  # "race" for 300 updates, "quick" for 100.
             SEED = 42
             PUZZLE_INDEX = 0
-            RUN_GPU = True  # Set False to play without launching GPU training.
+            RUN_GPU = True  # False for the lesson and a recorded comparison.
+            RUN_MODE = "{default_mode}"  # "race" for 300 updates, "quick" for 100.
 
             if RUN_MODE not in ("quick", "race"):
                 raise ValueError('Choose "quick" or "race".')
             UPDATES = 100 if RUN_MODE == "quick" else 300
-            display_lab_header()
-            """,
-        ),
-        markdown(
-            "play",
-            """
-            ## 1. Play a round
-
-            Follow the mission brief in the next cell. In Prism Lock, try to solve it
-            before opening the hint. Keep any leading zero when you enter a PIN.
-
-            For another round, change `PUZZLE_INDEX` and rerun the settings and puzzle cells.
-            """,
-        ),
-        code(
-            "play-display",
-            """
             puzzle = make_puzzle(TASK, "play", PUZZLE_INDEX, SEED)
             display_round(puzzle)
             """,
@@ -118,27 +91,57 @@ def make_notebook(task="prism"):
             """,
         ),
         markdown(
+            "coach-intro",
+            """
+            ## 2. Can a wrong answer teach the student anything?
+
+            Run the next cell and pick an answer to each question. We took a guess
+            from another Prism Lock puzzle and rescored it with the original student
+            and teacher. These are saved probabilities. No model is running yet.
+            """,
+        ),
+        code(
+            "coach",
+            """
+            from lab.lesson import coach
+
+            coach()
+            """,
+        ),
+        markdown(
+            "predict",
+            """
+            **Why the difference?** GRPO ranks whole guesses by game score.
+            On-policy distillation lets the student try a PIN, then asks a frozen
+            Qwen3-8B teacher to score each digit. If the teacher gives a digit higher
+            probability than the student, the signal is positive. The teacher can
+            encourage one digit and discourage another in the same wrong PIN.
+
+            **Make a prediction.** Who will solve more of the 128 unseen puzzles after
+            60 training updates? Enter `"distillation"`, `"grpo"` or `"tie"` below.
+            You’ll check your pick against the results.
+            """,
+        ),
+        code(
+            "prediction",
+            """
+            PREDICTION = ""  # "distillation", "grpo" or "tie"
+            """,
+        ),
+        markdown(
             "preflight",
             """
-            ## 2. Check the AMD GPU setup
+            ## 3. Start the AMD workshop
 
-            With the AMD environment prepared, use `RUN_GPU = True` in settings,
-            then run preflight. The preview shows how the original student and
-            teacher tackle your puzzle. For Prism Lock, both models start their
-            response after the same words, `Final PIN: `. This cue gives them the
-            format. They must supply every digit themselves.
+            With `RUN_GPU = True`, the next cell checks the AMD host. Then watch
+            the original student and teacher try your puzzle. In Prism Lock, both
+            receive the same `Final PIN: ` prefix and supply all five digits.
+            With `RUN_GPU = False`, skip ahead to **Check your prediction** after
+            running the setup cell.
 
-            Run the two training cells in order. The pair uses the same initial
-            student checkpoint, task, seed, and planned rollout budget. Each arm
-            produces its own checkpoint for replay. You can retry a failed training
-            cell without rerunning the other method.
-
-            Both modes start fresh. Race spreads the learning-rate decay across 300
-            updates, so the first 100 updates can differ from a Quick run.
-
-            The preview and final challenge use Transformers. The training chart
-            uses live TitanRL generation throughout. Greedy outputs can differ
-            slightly between the two runtimes.
+            Train both students in order. They start from the same weights with the
+            same puzzle stream and update budget. Race runs 300 updates per student.
+            Quick runs 100 with a shorter learning-rate schedule.
             """,
         ),
         code(
@@ -164,16 +167,12 @@ def make_notebook(task="prism"):
         markdown(
             "grpo",
             """
-            ## 3. Train with task rewards
+            ### Train the first student with GRPO
 
-            In GRPO, the game scores each complete attempt. An attempt above its
-            group’s average reward gets a positive reward advantage. A group
-            whose rewards are all equal supplies zero reward advantage.
-
-            In the PIN games, GRPO gets partial credit for matching digits.
-            In Prism Lock, a PIN with four correct digits earns the same reward
-            regardless of which digit was wrong. The chart counts only exact solves.
-            Can you predict what happens if all eight attempts tie?
+            The game rewards exact solves. PIN games also give partial credit for
+            matching digits. A guess above the group average gets a positive advantage.
+            This comparison keeps tied groups for both methods. TitanRL normally
+            drops them for GRPO.
             """,
         ),
         code(
@@ -186,17 +185,11 @@ def make_notebook(task="prism"):
         markdown(
             "opd",
             """
-            ## 4. Train with a frozen teacher
+            ### Train a fresh student with on-policy distillation
 
-            In on-policy distillation, the student samples its own attempts and a
-            frozen teacher scores each chosen token in context. If the teacher
-            assigns that token a higher probability than the student, the teacher
-            signal is positive. That gives the student feedback even when every
-            attempt in a group earns the same task reward.
-
-            This run uses pure distillation. The game still records scores for
-            comparison, but its reward has zero weight in the update. The teacher
-            never supplies a solution for the student to copy.
+            The student samples its own guesses. This time the teacher’s feedback
+            drives the update. We still record game scores, but they have zero
+            weight in training. The teacher stays frozen throughout.
             """,
         ),
         code(
@@ -209,46 +202,39 @@ def make_notebook(task="prism"):
         markdown(
             "compare",
             """
-            ## 5. Compare the runs
+            ## 4. Check your prediction
 
-            Compare exact solves for the original student and both trained students
-            on the same held-out puzzles. In Prism Lock and Vault Code, the first
-            milestone is 25% (32 of 128). The second is 50% (64 of 128).
-            Each needs two qualifying checks in a row. The time shown is the second
-            check and includes model startup and evaluation.
+            Compare exact solves at update 60. Then look at the live curves. Did the
+            same student lead by elapsed time? The teacher adds work to each update.
 
-            Compare how soon each student hit the milestone with how many locks
-            it opened at the end. If a student never confirmed a milestone, its
-            finish time is unknown. **Valid after** counts answers in the required
-            format at the last check. How many were valid but wrong? Then pick
-            a token in the table below. Would the teacher encourage it or discourage it?
-
-            The trace replays the sampled token IDs with the original student and
-            teacher. It illustrates the calculation. The live trainer can be a few
-            updates ahead of the model that generated the attempt. The reward
-            advantages shown here have zero weight in the distillation run.
+            For Prism Lock, the first goal is **32 of 128 solves twice in a row**.
+            We check every 20 updates. The clock includes startup and evaluation.
             """,
         ),
         code(
             "comparison",
             """
+            from lab.lesson import check_prediction
+
             if lab is not None:
+                check_prediction(PREDICTION, lab.rows)
                 lab.compare()
                 tokens = lab.explain_tokens()
+            elif TASK == "prism":
+                check_prediction(PREDICTION)
+            else:
+                print("The saved comparison is for Prism Lock. Train to check this game.")
             """,
         ),
         markdown(
             "try-one-token",
             """
-            ### Zoom in on one decision
+            ### Try the same calculation on your live run
 
-            Pick a row from the sampled tokens above. Imagine the student and teacher
-            each had 100 tries to predict the next token after that same prefix.
-            Which one would pick the displayed token more often?
-
-            Change `ROW` below and run this cell again. A log probability is just a
-            probability on a different scale. `exp` turns it back into a probability.
-            Subtracting the two log probabilities gives the signed teacher signal.
+            Change `ROW` to inspect a token above. The table rescores your student’s
+            actual guesses with the original checkpoints. The signal is the teacher’s
+            log probability minus the student’s. A positive sign encourages the token.
+            The live trainer also accounts for how old the guess is.
             """,
         ),
         code(
@@ -275,37 +261,9 @@ def make_notebook(task="prism"):
             """,
         ),
         markdown(
-            "bonus",
-            """
-            ### Bonus for Prism Lock · Would the vault open?
-
-            A distilled student got **zero** exact solves on its final check. Its first reply there was
-            `'5 8 4 2 7'`. The vault expected `'58427'`. How many of the 128
-            puzzles would it have solved if the keypad ignored the four spaces?
-
-            Make a prediction. Run the next cell to replay saved answers from that
-            experiment, then try `ATTEMPT = 3`. Does the same fix still work?
-
-            This retry accepts exactly five digits separated by single spaces.
-            It leaves other formats alone. We added it after seeing the failure.
-            Training, official scores and milestone times stay unchanged.
-            If you trained your own models, their results appear separately.
-            """,
-        ),
-        code(
-            "keypad-retry",
-            """
-            if TASK == "prism":
-                from lab.spacing import inspect_spacing
-
-                ATTEMPT = 1  # Pick a saved answer from 1 to 128.
-                inspect_spacing(lab.rows if lab is not None else None, attempt=ATTEMPT)
-            """,
-        ),
-        markdown(
             "challenge",
             """
-            ## 6. Try a fresh puzzle
+            ## 5. Try a fresh puzzle
 
             Run the next cell to reveal a fresh puzzle. Try an answer before you
             compare it with the two trained students. Change `CHALLENGE_INDEX` to swap puzzles.
@@ -314,7 +272,7 @@ def make_notebook(task="prism"):
         code(
             "new-puzzle",
             """
-            CHALLENGE_INDEX = 1
+            CHALLENGE_INDEX = PUZZLE_INDEX + 1
             challenge = make_puzzle(TASK, "play", CHALLENGE_INDEX, SEED)
             display_round(challenge, label="Final challenge")
             """,
@@ -335,6 +293,31 @@ def make_notebook(task="prism"):
             """
             if lab is not None:
                 lab.challenge(challenge)
+            """,
+        ),
+        markdown(
+            "bonus",
+            """
+            ### Bonus for Prism Lock · Would the vault open?
+
+            In a separate Quick run, the first reply at the last check was
+            `'5 8 4 2 7'`. The vault expected `'58427'`. How many of the 128
+            puzzles would it have solved if the keypad ignored the four spaces?
+
+            Make a prediction. Run the next cell to replay saved answers from that
+            experiment, then try `ATTEMPT = 3`. Does the same fix still work?
+
+            Only five digits separated by single spaces qualify. Official scores stay unchanged.
+            """,
+        ),
+        code(
+            "keypad-retry",
+            """
+            if TASK == "prism":
+                from lab.spacing import inspect_spacing
+
+                ATTEMPT = 1  # Pick a saved answer from 1 to 128.
+                inspect_spacing(lab.rows if lab is not None else None, attempt=ATTEMPT)
             """,
         ),
         markdown(

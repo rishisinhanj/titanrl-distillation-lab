@@ -41,7 +41,7 @@ class NotebookTests(unittest.TestCase):
         )
         code = "".join(settings["source"])
         self.assertEqual(code.count('RUN_MODE = "race"'), 1)
-        with patch("lab.visuals.display_lab_header"):
+        with patch("lab.visuals.display_round"):
             for mode, steps in (("quick", 100), ("race", 300)):
                 namespace = {}
                 selected = code.replace('RUN_MODE = "race"', f'RUN_MODE = "{mode}"')

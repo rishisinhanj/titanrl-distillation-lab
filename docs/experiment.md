@@ -70,6 +70,8 @@ After the original Vault Code filter control stopped early, we added a sensitivi
 
 The [cue study snapshot](https://github.com/rishisinhanj/titanrl-distillation-lab/tree/study-v2) fixes the code used to collect the follow-up benchmark. After analyzing both horizons, we made Race the default because it provided a finish time for both methods in all three pairs. We added a read-only exercise with saved replies to explain why one Quick run received zero credit. The study snapshot predates that exercise and opens in Quick mode. Its rehearsal switches to Race with `--race`. The live recipe, strict scoring, timing and evaluation puzzles are unchanged in the workshop. Changing the notebook or launcher changes the recorded workshop fingerprint.
 
+The [recorded workshop](https://github.com/rishisinhanj/titanrl-distillation-lab/tree/workshop-v1) predates the interactive lesson. The current notebook uses a saved group from that workshop for two coaching questions. Its prediction exercise compares exact solves at update 60, the point where distillation confirmed the primary milestone across the three Race benchmark pairs. We chose this illustration after inspecting the results. The original primary milestone, training recipes and raw data are unchanged.
+
 ## Where the signal comes from
 
 For a correctly formatted PIN let **s** equal one for an exact solve and zero otherwise. Let **p** be the fraction of correct positions. Malformed PINs get zero for both. The normalized game reward is **(s + 0.5p) / 1.5**. Matching six of seven digits in Vault Code earns 2/7. Matching four of five digits in Prism Lock earns 4/15. Only the number of matching slots affects this partial credit. The chart uses **s** alone.

@@ -11,7 +11,7 @@ git clone https://github.com/rishisinhanj/titanrl-distillation-lab.git
 cd titanrl-distillation-lab
 ```
 
-**Playing without a GPU?** Open `Distillation_Lab.ipynb` in JupyterLab with Python 3.11 or newer. Set `RUN_GPU = False` before running the first code cell. You can skip the remaining setup. The optional keypad exercise uses recorded test responses checked into this repository.
+**Playing without a GPU?** Open `Distillation_Lab.ipynb` in JupyterLab with Python 3.11 or newer. Set `RUN_GPU = False` before running the first code cell. You can skip the remaining setup. Solve the puzzle, click the coaching answers, then predict who leads at update 60. The Prism Lock comparison uses a recorded workshop run and labels it as saved.
 
 ## 1. Prepare the host
 
@@ -71,7 +71,7 @@ tools/start_lab.sh preflight
 tools/start_lab.sh
 ```
 
-Preflight checks visible GPUs, SHA-256 hashes for weights and tokenizer/config files, matching teacher and student token IDs, and both recipe configs. It reads both snapshots, so a local SSD helps. The launcher mounts your current checkout at `/workspace`. Keep this checkout fixed while running a comparison. The preflight manifest records a fingerprint of the mounted source, resolved package versions and snapshot revisions. Start opens JupyterLab on `127.0.0.1:8888` with its generated token. Open `Distillation_Lab.ipynb` and execute the cells in order. Run outputs persist under `./runs` by default.
+Preflight checks visible GPUs, SHA-256 hashes for weights and tokenizer/config files, matching teacher and student token IDs, and both recipe configs. It reads both snapshots, so a local SSD helps. The launcher mounts your current checkout at `/workspace`. Keep this checkout fixed while running a comparison. The preflight manifest records a fingerprint of the mounted source, resolved package versions and snapshot revisions. Start opens JupyterLab on `127.0.0.1:8888` with its generated token. Open `Distillation_Lab.ipynb` and use Shift+Enter one cell at a time. Try the puzzle, coaching questions and prediction before continuing to section 3 for the GPU checks and training. Run outputs persist under `./runs` by default.
 
 For a remote host, run the following command from your own machine. Change `USER@HOST` to your SSH destination.
 

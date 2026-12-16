@@ -1,6 +1,6 @@
 # Prism Lock · Can a small model crack the vault?
 
-[See the visual replay](results/prism-cue-300/example.ipynb) · [Run the workshop](Distillation_Lab.ipynb) · [AMD setup](SETUP.md) · [Results](results/README.md) · [Experiment design](docs/experiment.md)
+[Start the interactive lesson and train](Distillation_Lab.ipynb) · [See the short replay](results/prism-cue-300/example.ipynb) · [AMD setup](SETUP.md) · [Results](results/README.md) · [Experiment design](docs/experiment.md)
 
 After 60 training updates, **distillation solved 71.1% of unseen locks** and **GRPO solved 46.6%**. The distilled student led in all three paired runs on AMD Instinct MI355X GPUs.
 
@@ -31,17 +31,22 @@ tools/start_lab.sh preflight
 tools/start_lab.sh
 ```
 
-Open `Distillation_Lab.ipynb` in JupyterLab. Run the settings cell, solve the first vault, then type your guess in `YOUR_ANSWER`. Keep any leading zero. Open **Need a hint?** if you get stuck. Run the remaining cells in order to train both students, inspect a real token trace and challenge the exported students.
+Open [Distillation_Lab.ipynb](Distillation_Lab.ipynb) in JupyterLab. Use Shift+Enter one cell at a time.
+
+1. **Play.** Solve the opening vault, enter `YOUR_ANSWER` and check which digits matched.
+2. **Coach.** Click to answer two questions about a group of tied guesses and the teacher’s feedback on a single digit. Predict which student will solve more puzzles after 60 updates.
+3. **Train.** Run the GPU checks, preview both models and train first with GRPO, then with on-policy distillation. Each run starts from the same student checkpoint.
+4. **Check your prediction.** See your own update-60 scores, inspect a sampled token and try a fresh puzzle against the trained students.
 
 Choose a mode in the first cell.
 
 | Mode | What you can do |
 | --- | --- |
 | `RUN_MODE = "race"` | Train for 300 updates per student. Predict who reaches 25% first and who wins at the finish. This is the Prism Lock default. |
-| `RUN_MODE = "quick"` | Train for 100 updates per student. The [Quick rehearsal](results/prism-cue/workshop-quick.json) took **10 min 35 s**. A student may finish before confirming the target. |
-| `RUN_GPU = False` | Play the puzzles and investigate a real set of saved answers in a Python 3.11+ Jupyter kernel. No model downloads or training. |
+| `RUN_MODE = "quick"` | Train for 100 updates per student. The [earlier Quick rehearsal](results/prism-cue/workshop-quick.json) took **10 min 35 s**. A student may finish before confirming the target. |
+| `RUN_GPU = False` | Play and coach in a Python 3.11+ Jupyter kernel. For Prism Lock, check your prediction against one recorded workshop run. No model downloads or training. |
 
-Two [end-to-end notebook runs](results/README.md#current-workshop) took **17 min 54 s and 17 min 44 s** on the prepared eight-GPU node. That includes the GPU checks, both training runs, exports, token exercise and final replay. Allow extra time for your guesses and discussion. The Docker build and model downloads happen before the session.
+Two [earlier end-to-end workshop runs](results/README.md#recorded-workshop) with the same training recipe took **17 min 54 s and 17 min 44 s** on the prepared eight-GPU node. That includes the GPU checks, both training runs, exports, token exercise and final replay. Allow extra time for your guesses and discussion. The Docker build and model downloads happen before the session.
 
 ## How the students learn
 

@@ -72,7 +72,9 @@ For comparison, the complete matched GRPO runs logged 9,696 attempts each across
 
 Each rehearsal runs the notebook in order on a prepared node, including preflight, both model previews, training, validation, both exports, token inspection and the final challenge. The automated run leaves the human answer cells blank. Add time for your own attempts and discussion. Building the environment and staging weights happen before the workshop. All rehearsals below use training seed 42, so they illustrate variability and are separate from the benchmark.
 
-### Current workshop
+### Recorded workshop
+
+These timings and outputs come from [workshop-v1](https://github.com/rishisinhanj/titanrl-distillation-lab/tree/workshop-v1). The [current notebook](../Distillation_Lab.ipynb) adds a CPU-only coaching lesson and a prediction before training. It uses the same training recipes. We have not timed the revised lesson on GPUs.
 
 The [visual replay](prism-cue-300/example.ipynb) uses the first Race rehearsal for the opening puzzle and five token scores. Its chart compares all three matched benchmark pairs at update 60, when distillation first confirmed the primary target in each pair. The [full executed notebook](prism-cue-300/full-run.ipynb) preserves the first Race rehearsal, including the optional keypad exercise. [The run record](prism-cue-300/workshop-1.json) includes the environment, timings, per-puzzle flags, token trace and final challenge. Both exported students opened the fresh vault.
 
