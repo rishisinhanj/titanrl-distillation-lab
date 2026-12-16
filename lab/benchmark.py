@@ -57,6 +57,7 @@ def run_pair(root, task, seed, order, config, *, deadline=None, filter_control=F
     }
     record = {
         "task": task,
+        "steps": config.get("LAB_STEPS", RUN_DEFAULTS["LAB_STEPS"]),
         "seed": seed,
         "order": order,
         "filter_control": filter_control,
@@ -113,6 +114,13 @@ def run_pair(root, task, seed, order, config, *, deadline=None, filter_control=F
 
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
+    cli.add_argument(
+        "--steps",
+        type=int,
+        choices=(100, 300),
+        default=100,
+        help="Choose a full training horizon. Both recipes decay linearly to their own horizon.",
+    )
     cli.add_argument("--task", choices=["keypad", "prism"], default="prism")
     cli.add_argument(
         "--seeds", type=int, nargs="+", choices=[42, 43, 44], default=[42, 43, 44]
@@ -134,6 +142,7 @@ def main():
     print(f"Results in {root}", flush=True)
     config = {
         **RUN_DEFAULTS,
+        "LAB_STEPS": args.steps,
         "LAB_MODELS": str(Path(os.getenv("LAB_MODELS", "models")).resolve()),
         "LAB_RUNS": str(out),
     }
@@ -141,6 +150,7 @@ def main():
         json.dumps(
             {
                 "task": args.task,
+                "steps": args.steps,
                 "seeds": args.seeds,
                 "filter_control": args.filter_control,
             },

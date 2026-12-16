@@ -25,6 +25,8 @@ def crossing(rows, count):
 
 def audit(pair):
     seed = pair["seed"]
+    steps = pair.get("steps", 100)
+    require(steps in (100, 300), "Unexpected horizon")
     filtered = pair["filter_control"]
     expected = (
         ["grpo"] if filtered else (["opd", "grpo"] if seed == 43 else ["grpo", "opd"])
@@ -36,12 +38,13 @@ def audit(pair):
         run = pair["arms"][arm]
         require(run["status"] == "complete", f"Trial incomplete for {arm} seed {seed}")
         require(
-            run["updates"] == 100 and run["trainable_groups"] == 400,
+            run["updates"] == steps and run["trainable_groups"] == 4 * steps,
             "Check the training budget",
         )
         rows = run["validation"]
         require(
-            [r["step"] for r in rows] == list(range(0, 101, 20)), "Missing evaluation"
+            [r["step"] for r in rows] == list(range(0, steps + 1, 20)),
+            "Missing evaluation",
         )
         masks.append(rows[0]["solve_mask"])
         previous = 0
@@ -158,6 +161,7 @@ def load_pairs(folder):
         pairs.append(pair)
     require(len(pairs) == 3, "The three-seed comparison is incomplete")
     require(len({p["task"] for p in pairs}) == 1, "Mixed games")
+    require(len({p.get("steps", 100) for p in pairs}) == 1, "Mixed training horizons")
     require(len({p["lab_sha256"] for p in pairs}) == 1, "Mixed workshop builds")
     return pairs
 
@@ -258,6 +262,7 @@ def main():
             stock["filter_control"]
             and stock["task"] == pairs[0]["task"]
             and stock["seed"] == 42
+            and stock.get("steps", 100) == pairs[0].get("steps", 100)
             and stock["lab_sha256"] == pairs[0]["lab_sha256"],
             "Unexpected control",
         )

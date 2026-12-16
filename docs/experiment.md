@@ -36,6 +36,14 @@ We registered the original Vault Code comparison before its held-out runs. We ap
 - Start the timer before launching the training subprocess. Include checkpoint loading, worker initialization, training and validation. Disable final export for the repeated benchmark in both arms. The live notebook exports both models for replay, so its total duration also includes writing checkpoints, preparing them for Transformers and shutting down workers. Setup, downloads and allocation wait are separate.
 - The paired runs retain equal-reward groups in both arms. The two runs draw from the same seeded stream. Asynchronous scheduling can change which prompts reach each update. Report training samples from the batch metrics and count output tokens directly from recorded non-validation attempts. Those recorded counts can include sampling ahead of training and exclude unrecorded work at shutdown. The separate filter control restores TitanRL's default behavior of dropping such groups for GRPO. A speed claim about the matched setup does not automatically transfer to other GRPO recipes.
 
+## Separate longer-budget check
+
+We specified this follow-up after seeing 9/128 at step 100 in the first Prism Lock GRPO development run, before evaluating Prism Lock on the test set. The default notebook and the primary study stay at 100 updates.
+
+If just one method confirms 25% on the development set, try a separate pair with 300 updates on that same development split. If both confirm there, repeat the longer comparison with the three registered training seeds and the fixed 128 held-out puzzles. Keep the prompts, sampling, launch order, evaluation spacing, targets and timing rules unchanged. Each 300-step arm starts from the original weights and uses two warm-up updates and linear decay over the full 300 updates. The first 100 updates therefore follow a different learning-rate schedule. Never splice these curves onto the short runs.
+
+To reproduce the longer held-out recipe, use `tools/start_lab.sh benchmark --task prism --steps 300`. It is outside the default workshop. Reusing the same test suite measures training variability on those puzzles and does not supply independent evidence across new puzzle sets.
+
 ## Where the signal comes from
 
 For a correctly formatted PIN let **s** equal one for an exact solve and zero otherwise. Let **p** be the fraction of correct positions. Malformed PINs get zero for both. The normalized game reward is **(s + 0.5p) / 1.5**. Matching six of seven digits in Vault Code earns 2/7. Matching four of five digits in Prism Lock earns 4/15. Only the number of matching slots affects this partial credit. The chart uses **s** alone.
