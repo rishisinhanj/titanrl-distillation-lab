@@ -20,6 +20,16 @@ class PinTests(unittest.TestCase):
                 ),
             )
 
+    def test_midnight_vault_preserves_repeated_colors_and_leading_zeros(self):
+        examples = [make_puzzle("night", "dev", i) for i in range(128)]
+        self.assertTrue(any(p["answer"].startswith("0") for p in examples))
+        self.assertTrue(any(len(set(p["answer"])) < 9 for p in examples))
+        for p in examples:
+            key, colors = p["metadata"]["key"], p["metadata"]["sequence"]
+            self.assertEqual(len(colors), 9)
+            self.assertEqual(p["answer"], "".join(key[c] for c in colors))
+            self.assertFalse(score(p, p["answer"][1:])["valid"])
+
     def test_partial_credit_requires_a_complete_pin(self):
         for task in ("loot", "keypad"):
             p = make_puzzle(task, "play", 17)

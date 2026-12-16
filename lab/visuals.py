@@ -54,6 +54,8 @@ _STYLE = """
 .titan-lab .lab-model-prompt{margin-top:14px}
 .titan-lab .lab-model-prompt summary{width:fit-content;color:#a8e8fa;cursor:pointer;font-weight:600}
 .titan-lab .lab-model-prompt pre{margin:8px 0 0;white-space:pre-wrap;overflow-wrap:anywhere;color:#d9e7fc}
+.titan-lab.lab-night .lab-head{background:linear-gradient(120deg,#20274b,#37274f)}
+.titan-lab.lab-night .lab-sequence{grid-template-columns:repeat(3,minmax(0,1fr))}
 @media(max-width:650px){
   .titan-lab .lab-body{grid-template-columns:1fr}
 }
@@ -65,6 +67,7 @@ _STYLE = """
 
 _TITLES = {
     "keypad": "Vault Code",
+    "night": "Midnight Vault",
     "loot": "Treasure Sweep",
     "vault": "Vault Run",
     "monster": "Monster Match",
@@ -72,6 +75,7 @@ _TITLES = {
 }
 _DESCRIPTIONS = {
     "keypad": "Read the color sequence and unlock a seven-digit PIN.",
+    "night": "Unlock a nine-digit PIN where colors can repeat.",
     "loot": "Sweep the gold chests and collect their digits.",
     "vault": "Collect the key, then make it to the exit.",
     "monster": "Read the clues and pick the strongest move.",
@@ -135,6 +139,15 @@ _KEYPAD_ICON = """
 </svg>
 """
 
+_NIGHT_ICON = """
+<svg aria-hidden="true" viewBox="0 0 60 60" width="58" height="58">
+ <rect x="3" y="3" width="54" height="54" rx="13" fill="#282644" stroke="#d6b9fc" stroke-width="2"/>
+ <path d="M33 12a14 14 0 1 0 15 20 14 14 0 0 1-15-20Z" fill="#d6b9fc"/>
+ <path d="M43 15v8m-4-4h8" stroke="#ffe2a1" stroke-width="2" stroke-linecap="round"/>
+ <path d="M13 39h14m-14 6h20m-20 6h12" stroke="#96dce8" stroke-width="2" stroke-linecap="round"/>
+</svg>
+"""
+
 _LOOT_ICON = """
 <svg aria-hidden="true" viewBox="0 0 60 60" width="58" height="58">
  <rect x="3" y="3" width="54" height="54" rx="13" fill="#453844" stroke="#ffe0a2" stroke-width="2"/>
@@ -148,6 +161,7 @@ _LOOT_ICON = """
 
 _ICONS = {
     "keypad": _KEYPAD_ICON,
+    "night": _NIGHT_ICON,
     "loot": _LOOT_ICON,
     "vault": _VAULT_ICON,
     "monster": _MONSTER_ICON,
@@ -361,6 +375,7 @@ def _pin_slots(length, result=None):
 
 _CODE_INSTRUCTIONS = {
     "keypad": "Replace each color in the sequence with its digit from the key. Read the sequence in numbered order.",
+    "night": "Read the colors in numbered order and look up each digit. If a color repeats, enter its digit each time.",
     "loot": "Read the numbered chests in order. Keep each GOLD digit and skip every STONE chest.",
 }
 
@@ -402,7 +417,8 @@ def round_html(puzzle, response=None, label="Your turn"):
     task = puzzle["task"]
     metadata = puzzle.get("metadata", {})
     result = score(puzzle, response) if response is not None else None
-    if task == "keypad":
+    uses_color_key = task in ("keypad", "night")
+    if uses_color_key:
         artwork = _keypad_art(metadata)
     elif task == "loot":
         artwork = _chest_art(metadata)
@@ -417,7 +433,7 @@ def round_html(puzzle, response=None, label="Your turn"):
     prompt = _text(puzzle["prompt"])
     if task in _CODE_INSTRUCTIONS:
         length = metadata.get("length", 7)
-        slot_heading = "Your PIN" if task == "keypad" else "Collected digits"
+        slot_heading = "Your PIN" if uses_color_key else "Collected digits"
         mission = (
             f"<h3>{slot_heading}</h3>{_pin_slots(length, result)}"
             f'<p class="lab-format">{_CODE_INSTRUCTIONS[task]} '
@@ -449,8 +465,9 @@ def round_html(puzzle, response=None, label="Your turn"):
     title = _TITLES.get(task, task)
     subtitle = _DESCRIPTIONS.get(task, "")
     icon = _ICONS.get(task, _VAULT_ICON)
+    panel = "titan-lab lab-night" if task == "night" else "titan-lab"
     return (
-        f'{_STYLE}<article class="titan-lab"><header class="lab-head">{icon}'
+        f'{_STYLE}<article class="{panel}"><header class="lab-head">{icon}'
         f"<div><h2>{_text(label)} · {_text(title)}</h2>"
         f'<p>{_text(subtitle)}</p></div></header><div class="lab-body">'
         f'<div class="lab-board">{artwork}</div><div>{mission}</div></div>'

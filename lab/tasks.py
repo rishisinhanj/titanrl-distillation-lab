@@ -7,7 +7,7 @@ from collections import deque
 from functools import lru_cache
 from itertools import product
 
-TASKS = ("keypad", "loot", "vault", "monster", "cipher")
+TASKS = ("keypad", "night", "loot", "vault", "monster", "cipher")
 SPLITS = ("train", "dev", "test", "play")
 _SIZE = 5
 _DIRECTIONS = {"U": (-1, 0), "D": (1, 0), "L": (0, -1), "R": (0, 1)}
@@ -83,7 +83,7 @@ def make_puzzle(task: str, split: str, index: int, seed: int = 42) -> dict:
         raise ValueError(f"Unknown split {split!r}. Choose from {SPLITS}.")
     if not isinstance(index, int) or isinstance(index, bool) or index < 0:
         raise ValueError("index must be a nonnegative integer.")
-    if task in ("keypad", "loot"):
+    if task in ("keypad", "night", "loot"):
         return _digits(task, split, index, seed)
     if task == "vault":
         return _vault(split, index, seed)
@@ -109,12 +109,16 @@ _COLORS = [
 def _digits(task, split, index, seed):
     # A PIN can occur in only one split, even under a different key or seed.
     rng = _rng(task, split, index, seed)
-    length = 7
+    length = 9 if task == "night" else 7
     while True:
         digits = rng.sample("0123456789", 10)
-        if task == "keypad":
+        if task in ("keypad", "night"):
             table = dict(zip(_COLORS, digits, strict=True))
-            sequence = rng.sample(_COLORS, length)
+            sequence = (
+                rng.choices(_COLORS, k=length)
+                if task == "night"
+                else rng.sample(_COLORS, length)
+            )
             answer = "".join(table[color] for color in sequence)
         else:
             gold = set(rng.sample(range(10), length))
@@ -122,7 +126,7 @@ def _digits(task, split, index, seed):
         if _family_split("pin", answer) == split:
             break
 
-    if task == "keypad":
+    if task in ("keypad", "night"):
         clue = ", ".join(f"{k}={v}" for k, v in table.items())
         prompt = (
             "Crack the vault PIN. Replace each symbol in the sequence with its digit "
@@ -624,7 +628,7 @@ def _cipher_score(puzzle, answer):
 
 def score(puzzle: dict, response: str) -> dict:
     """Grade the final answer and return JSON-safe feedback for display and reward."""
-    if puzzle["task"] in ("keypad", "loot"):
+    if puzzle["task"] in ("keypad", "night", "loot"):
         return _digit_score(puzzle, response)
     answer = _answer_text(response)
     task = puzzle["task"]

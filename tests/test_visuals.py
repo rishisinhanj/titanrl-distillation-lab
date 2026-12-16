@@ -53,6 +53,45 @@ class TestVisuals(TestCase):
                 self.assertIn("Unlocked", solved)
                 self.assertEqual(solved.count('class="lab-cell lab-hit"'), 7)
 
+    def test_midnight_vault_keeps_repeated_colors_in_nine_slots(self):
+        puzzle = {
+            "task": "night",
+            "prompt": "Read the nine colors in order.",
+            "answer": "121212121",
+            "metadata": {
+                "key": {"red": "1", "blue": "2"},
+                "sequence": ["red", "blue"] * 4 + ["red"],
+                "length": 9,
+            },
+        }
+        panel = round_html(puzzle)
+        self.assertIn("Midnight Vault", panel)
+        self.assertIn('class="titan-lab lab-night"', panel)
+        self.assertEqual(panel.count(">Red</span>"), 6)
+        self.assertEqual(panel.count(">Blue</span>"), 5)
+        self.assertEqual(panel.count(">Empty</span>"), 9)
+        self.assertNotIn(puzzle["answer"], panel)
+
+        with patch(
+            "lab.visuals.score",
+            return_value={
+                "solved": False,
+                "valid": True,
+                "prediction": "021212121",
+                "matches": [False] + [True] * 8,
+                "progress": 8 / 9,
+                "matched_digits": 8,
+                "total_digits": 9,
+            },
+        ):
+            scored = round_html(puzzle, "021212121")
+        self.assertIn("8 of 9 digits matched", scored)
+        self.assertEqual(scored.count('class="lab-cell lab-hit"'), 8)
+        self.assertEqual(scored.count('class="lab-cell lab-miss"'), 1)
+        self.assertIn('aria-label="Slot 1: 0, miss"', scored)
+        self.assertIn('aria-label="Slot 9: 1, match"', scored)
+        self.assertNotIn(puzzle["answer"], scored)
+
     def test_cipher_does_not_reveal_plaintext(self):
         puzzle = {
             "task": "cipher",

@@ -1,6 +1,6 @@
 # Can a small model crack the vault?
 
-[Open the notebook](Distillation_Lab.ipynb) · [Prepare an AMD node](SETUP.md)
+[Open the notebook](Distillation_Lab.ipynb) · [Prepare an AMD node](SETUP.md) · [Experiment design](docs/experiment.md)
 
 Play the puzzle first. Then teach two copies of **Qwen3‑1.7B** to unlock fresh vaults. One learns from game scores with GRPO. The other samples its own answers and gets feedback on each token from a frozen **Qwen3‑8B** teacher. Which one learns the combination faster?
 
@@ -37,6 +37,7 @@ Change `TASK` in the first cell, then rerun from the top.
 | Setting | Mission | Your move |
 | --- | --- | --- |
 | `keypad` | Vault Code | Map seven colors to a PIN with a fresh key each round. |
+| `night` | Midnight Vault | Unlock a nine-digit PIN with repeated colors. |
 | `loot` | Treasure Sweep | Take the gold digits in order and skip the stone chests. |
 | `monster` | Monster Match | Find the strongest move using a monster's weakness and the weather. |
 | `vault` | Vault Run | Collect a key and find a route to the exit on a 5×5 board. |
