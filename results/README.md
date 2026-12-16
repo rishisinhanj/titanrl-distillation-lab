@@ -44,6 +44,12 @@ GRPO finished with more exact solves in all three pairs, averaging **94.0%** aga
 
 ![Prism Lock with the original prompt and 300 updates. The distilled student learns earlier on average, and GRPO finishes higher.](prism-300/comparison.png)
 
+### Try the race with the original prompt
+
+The [saved Race notebook](prism-300/example.ipynb) shows a separate [live rehearsal](prism-300/rehearsal-1.json) with checkpoint exports, the token exercise and a final challenge. It took **17 min 44 s** on the prepared node. In this run distillation confirmed both milestones 42 seconds earlier. GRPO finished at 127/128 against 102/128 and solved the last play puzzle. The [Quick rehearsal with the same selector](prism/rehearsal-3.json) took 10 min 42 s and finished at 38/128 and 72/128 respectively.
+
+To replay that lesson, use the [original Race snapshot](https://github.com/rishisinhanj/titanrl-distillation-lab/tree/race-original-v1) and change `RUN_MODE` to `"race"`. These notebook rehearsals used training seed 42. Their results are separate from the three-seed benchmark, which disables export.
+
 ## Vault Code · A simpler lookup puzzle
 
 This game gives the player the full key. It makes the difference between learning in fewer updates and learning in less time easy to see. **GRPO reached 25% sooner in all three pairs. Distillation reached 50% sooner in all three.** The median lead was 9.1 seconds for GRPO at the first target and 9.1 seconds for distillation at the second. These small gaps include model startup and can be sensitive to runtime variability.
