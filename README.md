@@ -1,6 +1,6 @@
 # Prism Lock · Can a small model crack the vault?
 
-[Open the notebook](Distillation_Lab.ipynb) · [Prepare an AMD node](SETUP.md) · [Worked example with spoilers](results/prism/example.ipynb) · [Experiment design](docs/experiment.md)
+[Open the notebook](Distillation_Lab.ipynb) · [Prepare an AMD node](SETUP.md) · [Worked example with spoilers](results/prism/example.ipynb) · [Measured results](results/README.md) · [Experiment design](docs/experiment.md)
 
 The vault scanner remembers which two digits belong to each pair of colors, but it lost their order. Use the five clue cards to recover the key and try a PIN. Then teach two copies of **Qwen3‑1.7B** to unlock fresh vaults. One learns from game scores with GRPO. The other samples its own answers and gets feedback on each token from a frozen **Qwen3‑8B** teacher. Which one learns the combination faster?
 
@@ -22,6 +22,8 @@ Open `Distillation_Lab.ipynb` in JupyterLab. Run the settings cell, solve the fi
 **Only here to play?** Use a local Python 3.11+ Jupyter kernel and set `RUN_GPU = False`. The puzzles and interactive scoring work without model downloads. The notebook skips training and shows no simulated GPU results.
 
 ## What to look for
+
+In the [three-seed comparison](results/README.md), distillation reached the 25% milestone sooner in two pairs. In the third, neither model reached it and the distilled student switched to prose. Check the answer format as well as the solve rate.
 
 Play first, then predict which model will solve more locks. Watch the two curves at 20, 40 and 60 updates. Compare the time spent loading models with the time spent learning. Can you find a group where the eight scores tie, even though the teacher strongly disagrees with one digit?
 
