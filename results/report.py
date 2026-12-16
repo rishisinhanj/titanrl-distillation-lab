@@ -256,6 +256,60 @@ def plot(pairs, path, title):
     plt.close(fig)
 
 
+def describe_control(path, pair):
+    """Keep filtered GRPO outside the paired estimate, including interrupted runs."""
+    stock = json.loads(path.read_text())
+    seed = pair["seed"]
+    require(
+        stock["filter_control"]
+        and stock["order"] == ["grpo"]
+        and set(stock["arms"]) == {"grpo"}
+        and stock["seed"] == seed
+        and stock["task"] == pair["task"]
+        and stock.get("evaluation_seed", 42) == pair.get("evaluation_seed", 42)
+        and stock.get("steps", 100) == pair.get("steps", 100)
+        and stock["lab_sha256"] == pair["lab_sha256"],
+        "Unexpected control",
+    )
+    record = stock["arms"]["grpo"]
+    if record["status"] == "complete":
+        audit(stock)
+        rows = record["validation"]
+        print(seed, "Filtered GRPO complete", [row["solved"] for row in rows])
+    else:
+        rows = record["completed_evaluations"]
+        logged = record["optimizer_updates_logged"]
+        require(
+            record["status"] == "failed"
+            and 0 <= logged < stock.get("steps", 100)
+            and rows
+            and rows[-1]["step"] <= logged
+            and [r["step"] for r in rows] == list(range(0, rows[-1]["step"] + 1, 20)),
+            "Unexpected incomplete control",
+        )
+        for row in rows:
+            mask = row["solve_mask"]
+            require(
+                row["puzzles"] == len(mask) == 128
+                and set(mask) <= {"0", "1"}
+                and mask.count("1") == row["solved"],
+                "Invalid partial control mask",
+            )
+        print(
+            seed,
+            f"Filtered GRPO stopped after {logged} logged updates, no final result.",
+            record["reason"],
+        )
+    for threshold in (32, 64):
+        observed = crossing(rows, threshold)
+        if observed and rows[0]["solved"] < threshold:
+            print(
+                f"  {threshold}/128 confirmed at {observed['elapsed_s']:.1f}s (step {observed['step']})"
+            )
+        else:
+            print(f"  {threshold}/128 has no comparable time")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--folder", type=Path, default=HERE / "prism-cue-300")
@@ -263,22 +317,14 @@ def main():
     args = parser.parse_args()
     pairs = load_pairs(args.folder)
     describe(pairs)
-    control = args.folder / "filter-control.json"
-    if control.exists():
-        stock = json.loads(control.read_text())
-        require(
-            stock["filter_control"]
-            and stock["task"] == pairs[0]["task"]
-            and stock["seed"] == 42
-            and stock.get("evaluation_seed", 42) == pairs[0].get("evaluation_seed", 42)
-            and stock.get("steps", 100) == pairs[0].get("steps", 100)
-            and stock["lab_sha256"] == pairs[0]["lab_sha256"],
-            "Unexpected control",
-        )
-        audit(stock)
-        print(
-            "Filtered GRPO", [r["solved"] for r in stock["arms"]["grpo"]["validation"]]
-        )
+    for filename in ("filter-control.json", "filter-incomplete.json"):
+        path = args.folder / filename
+        if path.exists():
+            describe_control(path, pairs[0])
+    filtered = args.folder / "filtered"
+    if filtered.is_dir():
+        for pair in pairs:
+            describe_control(filtered / f"seed-{pair['seed']}.json", pair)
     if args.plot:
         title = {"keypad": "Vault Code", "prism": "Prism Lock"}[pairs[0]["task"]]
         plot(pairs, args.folder / "comparison.png", title)
