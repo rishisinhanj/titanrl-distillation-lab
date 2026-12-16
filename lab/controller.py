@@ -10,6 +10,7 @@ import time
 from torchtitan.rl.controller.controller import Controller
 
 from lab.tasks import score
+from lab.export import finalize_export
 from lab.titan import completion_text
 
 
@@ -114,6 +115,7 @@ class LabController(Controller):
             original = assets / filename
             if original.is_file():
                 shutil.copy2(original, export_dir / filename)
+        finalize_export(export_dir)
         print(f"LAB_HF_EXPORT path={export_dir.resolve()}", flush=True)
 
     async def _collect_validation_rollouts(

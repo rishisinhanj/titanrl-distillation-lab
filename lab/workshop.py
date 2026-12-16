@@ -106,7 +106,6 @@ class Workshop:
             display_round(puzzle, row["response"], label=title)
 
     def preview(self, puzzle):
-        self.opening = puzzle
         self._predict(
             puzzle,
             [
@@ -117,10 +116,17 @@ class Workshop:
 
     def train(self, arm):
         self._require_ready()
-        if (self.root / arm).exists():
-            raise RuntimeError(
-                "This run directory already exists. Rerun the setup cell for a fresh pair."
-            )
+        if arm not in ARMS:
+            raise ValueError(f"Unknown method {arm!r}")
+        if arm in self.rows:
+            print(f"{ARMS[arm]} has finished. Rerun setup to start a new pair.")
+            return
+        # Keep a failed attempt for debugging. A retry must never resume it.
+        folder = self.root / arm
+        if folder.exists():
+            failed = self.root / f"{arm}-incomplete-{time.time_ns()}"
+            folder.rename(failed)
+            print(f"Preserved the previous attempt at {failed}")
         self.rows[arm] = run_arm(
             self.root, arm, self.config, on_update=lambda x: print(x, flush=True)
         )
@@ -270,7 +276,7 @@ def show_comparison(rows, target=None):
             "<th>Change</th><th>Through final evaluation</th></tr></thead><tbody>"
             + "".join(table)
             + "</tbody></table>"
-            "<p>Time includes loading, training, validation and the final checkpoint export. A single run can be noisy. "
+            "<p>Time runs from process launch through each evaluation. Export finalization and shutdown follow the last point. A single run can be noisy. "
             "The change is in percentage points (pp).</p>"
         )
     )

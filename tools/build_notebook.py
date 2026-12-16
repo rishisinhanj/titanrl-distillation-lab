@@ -108,7 +108,12 @@ def make_notebook():
 
             Run the two training cells in order. The pair uses the same initial
             student checkpoint, task, seed, and planned rollout budget. Each arm
-            produces its own checkpoint for replay.
+            produces its own checkpoint for replay. You can retry a failed training
+            cell without rerunning the other method.
+
+            The preview and final challenge use Transformers. The training chart
+            uses live TitanRL generation throughout. Greedy outputs can differ
+            slightly between the two runtimes.
             """,
         ),
         code(
