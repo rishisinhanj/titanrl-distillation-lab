@@ -80,8 +80,9 @@ The [executed notebook](prism-cue-300/example.ipynb) preserves the first run of 
 | --- | ---: | ---: | ---: |
 | [Race 1](prism-cue-300/workshop-1.json) | 17 min 54 s | 205.1 / 209.1 | 128 / 116 |
 | [Race 2](prism-cue-300/workshop-2.json) | 17 min 44 s | 205.7 / 206.9 | 125 / 112 |
+| [Quick](prism-cue/workshop-quick.json) | 10 min 35 s | 208.8 / 213.1 | 71 / 106 |
 
-Both rehearsals produced the same 60 versus 80 update result as the repeated benchmark at 25%. On the clock, GRPO confirmed 25% first by 4.0 and 1.2 seconds. The 50% target also took distillation fewer updates in both rehearsals, 80 instead of 100, while GRPO finished 6.3 and 3.0 seconds earlier. This is why the workshop asks learners to explain both charts. **The update advantage repeated. Wall-clock leadership changed.**
+Both Race rehearsals produced the same 60 versus 80 update result as the repeated benchmark at 25%. On the clock, GRPO confirmed 25% first by 4.0 and 1.2 seconds. The 50% target also took distillation fewer updates in both rehearsals, 80 instead of 100, while GRPO finished 6.3 and 3.0 seconds earlier. This is why the workshop asks learners to explain both charts. **The update advantage repeated. Wall-clock leadership changed.**
 
 ### Before the optional keypad exercise
 

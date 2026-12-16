@@ -24,7 +24,7 @@ Choose a mode in the first cell.
 | Mode | What you can do |
 | --- | --- |
 | `RUN_MODE = "race"` | Train for 300 updates per student. Predict who reaches 25% first and who wins at the finish. This is the Prism Lock default. |
-| `RUN_MODE = "quick"` | Train for 100 updates per student. Compare early progress, even if one or both students miss the target. |
+| `RUN_MODE = "quick"` | Train for 100 updates per student. The [Quick rehearsal](results/prism-cue/workshop-quick.json) took **10 min 35 s**. A student may finish before confirming the target. |
 | `RUN_GPU = False` | Play the puzzles and investigate a real set of saved answers in a Python 3.11+ Jupyter kernel. No model downloads or training. |
 
 Two [end-to-end notebook runs](results/README.md#current-workshop) took **17 min 54 s and 17 min 44 s** on the prepared eight-GPU node. That includes the GPU checks, both training runs, exports, token exercise and final replay. Allow extra time for your guesses and discussion. The Docker build and model downloads happen before the session.
