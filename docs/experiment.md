@@ -22,9 +22,9 @@ Vault Code is a good model exercise, but a human can solve it by copying a visib
 
 We tried ordering clues, safe combinations, navigation, arithmetic and damaged badges on development examples. Many elicited explanations that exceeded the short answer limit or yielded almost no exact answers from either model. We selected five colors and shuffled the cards. On 128 development puzzles with the same Transformers settings, the student solved **4** and the teacher **76**. The earlier screening examples are part of development, so this calibration is descriptive. Midnight Vault, a longer lookup challenge, scored 2 and 116 respectively.
 
-## Fixed comparison before held-out evaluation
+## Original study protocol
 
-We registered the original Vault Code comparison before its held-out runs. We apply the same settings, launch order and both thresholds to Prism Lock, before its first held-out run. Each game has a separate test suite. Compare methods within the same game. The test measures generalization to new exact PINs and puzzles within this rule system. It does not measure transfer to new types of logical reasoning. Classroom rehearsals and development runs are separate from the repeated benchmark.
+The [original study](https://github.com/rishisinhanj/titanrl-distillation-lab/tree/study-v1) fixed these settings for Vault Code before its held-out runs. We adopted the same launch order, budget and targets for the first Prism Lock study before seeing its held-out results. Each game has a separate test suite. Compare methods within the same game. The test measures generalization to new exact PINs and puzzles within this rule system. It does not measure transfer to new types of logical reasoning. Classroom rehearsals and development runs are separate from the repeated benchmark.
 
 
 - Use a prepared single node with eight AMD Instinct MI355X GPUs. Four generator GPUs use tensor parallelism of four. Two training GPUs use tensor parallelism of two, with the frozen teacher on that same mesh. Run arms sequentially. Hold the two remaining GPUs idle during the comparison.
@@ -38,11 +38,27 @@ We registered the original Vault Code comparison before its held-out runs. We ap
 
 ## Separate longer-budget check
 
-We specified this follow-up after seeing 9/128 at step 100 in the first Prism Lock GRPO development run, before evaluating Prism Lock on the test set. The default notebook and the primary study stay at 100 updates.
+We specified this follow-up after seeing 9/128 at step 100 in the first Prism Lock GRPO development run, before evaluating Prism Lock on the test set. The original notebook and primary study both used 100 updates.
 
 If just one method confirms 25% on the development set, try a separate pair with 300 updates on that same development split. If both confirm there, repeat the longer comparison with the three registered training seeds and the fixed 128 held-out puzzles. Keep the prompts, sampling, launch order, evaluation spacing, targets and timing rules unchanged. Each 300-step arm starts from the original weights and uses two warm-up updates and linear decay over the full 300 updates. The first 100 updates therefore follow a different learning-rate schedule. Never splice these curves onto the short runs.
 
-To reproduce the longer held-out recipe, use `tools/start_lab.sh benchmark --task prism --steps 300`. It is outside the default workshop. Reusing the same test suite measures training variability on those puzzles and does not supply independent evidence across new puzzle sets.
+For the original longer recipe, check out `study-v1` and run `tools/start_lab.sh benchmark --task prism --steps 300`. Reusing the same test suite measures training variability on those puzzles and does not supply independent evidence across new puzzle sets.
+
+## Prism Lock follow-up with a format cue
+
+The original 100-update study contained one run where every response became prose. Before training the follow-up, we screened 17 format variants on the same 96 development puzzles with both base models. We selected the cue that kept all 96 responses valid for both checkpoints and gave the teacher the most exact solves among the variants that met that condition. See the [format screen](../results/prism-cue/format-screen.json) for the prompt changes, solve masks and validity masks.
+
+We append the constant `Final PIN: ` to the assistant's prompt after the no-thinking chat template. Both methods get these tokens as context in training, evaluation and replay. The cue contains no answer digits. TitanRL masks those tokens out of the training labels. No generation constraint or output repair is applied, and the scoring rule is unchanged.
+
+### Development decision
+
+We fixed this plan before starting any training with the cue. Run four 100-update development pairs with training seeds 42, 43, 44 and 42. Reverse the launch order on the last pair. All four use the same 128 development examples from seed 42, with no checkpoint export. Record valid PIN counts, exact solves and the most frequent invalid response prefix at each check. Define sustained format failure as fewer than 64 valid responses at two consecutive checks. Advance to a held-out study if neither method has a sustained format failure, all eight runs finish with at least 116 valid PINs, and distillation confirms the original 25% target in at least three of its four runs. The repeated seed checks scheduling variability.
+
+### Held-out decision
+
+Use a new suite of 128 test puzzles for all follow-up comparisons. Seed 299 is the first integer above 42 that produced 128 distinct PINs with no exact PIN in the original test suite. We selected it by checking answers for overlap, without running either model. Each test suite uses the same puzzle rules. Differences across the two studies cannot establish the effect of the cue alone.
+
+Repeat the original three-seed comparison separately at 100 and 300 updates. Run the seed 42 filter control at 100. Preserve every completed result, including misses. Keep 25% primary and 50% secondary at both horizons. Keep all other original training, grading and timing rules. Only summarize a paired time difference across seeds if both methods start below the target and confirm it in all three pairs. Each benchmark arm ends without export. Separately run the live notebook twice in Quick mode and once in Race mode, including checkpoint export and a fresh challenge. The automated runtime budget is 50 minutes to leave time for the human rounds.
 
 ## Where the signal comes from
 
@@ -54,11 +70,13 @@ TitanRL overlaps sampling and training. Some rollouts can be a few updates older
 
 ## Reproduce
 
-From a [prepared host](../SETUP.md), run one command at a time. The first executes the unmodified notebook and records its duration. The second runs the repeated benchmark, which is outside the learner's one-hour session. The third checks the stock GRPO filter separately.
+From a [prepared host](../SETUP.md), run one command at a time. The first two commands run the notebook in Quick and Race mode. The remaining commands reproduce the larger experiments outside the learner’s one-hour session. Use the current code for the follow-up. Use the `study-v1` checkout to repeat or validate original, unprefilled raw runs with evaluation seed 42. That checkout has no Race notebook switch.
 
 ```bash
 tools/start_lab.sh rehearse
+tools/start_lab.sh rehearse --race
 tools/start_lab.sh benchmark --task prism
+tools/start_lab.sh benchmark --task prism --steps 300
 tools/start_lab.sh benchmark --task prism --filter-control --seeds 42
 ```
 
