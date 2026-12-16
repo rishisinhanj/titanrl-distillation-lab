@@ -1,0 +1,252 @@
+"""Notebook facade. Keep GPU models and the TitanRL workers out of the kernel."""
+
+import json
+import os
+import tempfile
+import time
+from html import escape
+from pathlib import Path
+
+from IPython.display import HTML, display
+
+from lab.runner import ARMS, RUN_DEFAULTS, export_path, read_rows, run_arm, run_process
+from lab.tasks import TASKS
+from lab.trace import display_trace
+from lab.visuals import display_round
+
+
+class Workshop:
+    def __init__(self, task="keypad", seed=42, *, steps=None):
+        if task not in TASKS:
+            raise ValueError(f"Choose a task from {TASKS}.")
+        self.task = task
+        self.models = Path(os.getenv("LAB_MODELS", "models")).expanduser().resolve()
+        runs = Path(os.getenv("LAB_RUNS", "runs")).expanduser().resolve()
+        runs.mkdir(exist_ok=True, parents=True)
+        self.root = Path(tempfile.mkdtemp(prefix=f"{task}-{seed}-", dir=runs))
+        self.config = {
+            **RUN_DEFAULTS,
+            "LAB_TASK": task,
+            "LAB_SEED": seed,
+            "LAB_SPLIT": "test",
+            "LAB_MODELS": str(self.models),
+            "LAB_RUNS": str(runs),
+            "LAB_EXPORT": 1,
+        }
+        if task in ("vault", "cipher"):
+            self.config["LAB_MAX_TOKENS"] = 64
+        if steps is not None:
+            self.config["LAB_STEPS"] = steps
+        self.rows = {}
+        self.ready = False
+        self.started = time.monotonic()
+
+    def preflight(self):
+        status = self.root / "environment.json"
+        if not self.ready:
+            print(
+                "Checking the ROCm stack, both tokenizers and the two training recipes…",
+                flush=True,
+            )
+            env = {**os.environ, **{k: str(v) for k, v in self.config.items()}}
+            run_process(
+                ["lab.check", status], self.root / "preflight.log", env=env, timeout=110
+            )
+            self.ready = True
+        info = json.loads(status.read_text())
+        print(
+            f"{info['visible']} × {info['gpu']} available · HIP {info['hip']} · torch {info['torch']}"
+        )
+        print(
+            f"Ready for two independent {self.config['LAB_STEPS']}-step runs. Artifacts in {self.root}"
+        )
+
+    def _require_ready(self):
+        if not self.ready:
+            raise RuntimeError("Run the preflight cell first.")
+
+    def _predict(self, puzzle, models):
+        self._require_ready()
+        if puzzle["task"] != self.task:
+            raise ValueError(
+                "Re-run the settings and setup cells after switching games."
+            )
+        folder = Path(tempfile.mkdtemp(prefix="play-", dir=self.root))
+        request = folder / "prompt.json"
+        request.write_text(json.dumps([puzzle]))
+        for n, (title, checkpoint) in enumerate(models):
+            response = folder / f"attempt-{n}.jsonl"
+            print(f"{title} is solving the puzzle…", flush=True)
+            run_process(
+                [
+                    "lab.inference",
+                    "--model",
+                    checkpoint,
+                    "--input",
+                    request,
+                    "--output",
+                    response,
+                    "--limit",
+                    self.config["LAB_MAX_TOKENS"],
+                ],
+                folder / f"attempt-{n}.log",
+                timeout=150,
+            )
+            (row,) = read_rows(response)
+            if row["id"] != puzzle["id"]:
+                raise ValueError("Preview returned a different puzzle.")
+            display_round(puzzle, row["response"], label=title)
+
+    def preview(self, puzzle):
+        self.opening = puzzle
+        self._predict(
+            puzzle,
+            [
+                ("Original student · 1.7B", self.models / "Qwen3-1.7B"),
+                ("Frozen teacher · 8B", self.models / "Qwen3-8B"),
+            ],
+        )
+
+    def train(self, arm):
+        self._require_ready()
+        if (self.root / arm).exists():
+            raise RuntimeError(
+                "This run directory already exists. Rerun the setup cell for a fresh pair."
+            )
+        self.rows[arm] = run_arm(
+            self.root, arm, self.config, on_update=lambda x: print(x, flush=True)
+        )
+
+    def compare(self):
+        if set(self.rows) != set(ARMS):
+            raise RuntimeError("Complete both live runs before comparing them.")
+        show_comparison(self.rows)
+        self._show_replay()
+
+    def _show_replay(self):
+        # Choose the first held-out problem that changed for either arm.
+        before = self.rows["grpo"][0]["samples"]
+        grpo = self.rows["grpo"][-1]["samples"]
+        opd = self.rows["opd"][-1]["samples"]
+        index = next(
+            (
+                i
+                for i, (a, b, c) in enumerate(zip(before, grpo, opd, strict=True))
+                if not a["solved"] and (b["solved"] or c["solved"])
+            ),
+            None,
+        )
+        if index is None:
+            print(
+                "The models did not convert an initial GRPO miss to a solve on this suite."
+            )
+            return
+        example = before[index]
+        display(
+            HTML("<h4>Replay · first initial miss solved by either trained model</h4>")
+        )
+        display_round(
+            example["puzzle"], example["response"], label="Initial student · GRPO start"
+        )
+        for arm, samples in (("grpo", grpo), ("opd", opd)):
+            display_round(
+                example["puzzle"], samples[index]["response"], label=ARMS[arm]
+            )
+
+    def explain_tokens(self):
+        if "opd" not in self.rows:
+            raise RuntimeError("Complete the distillation run first.")
+        trace = self.root / "token-feedback.json"
+        if not trace.exists():
+            print(
+                "Rescoring a real group of student attempts with the original models…",
+                flush=True,
+            )
+            run_process(
+                [
+                    "lab.trace",
+                    "--rollouts",
+                    self.root / "opd" / "rollout_samples.jsonl",
+                    "--models",
+                    self.models,
+                    "--output",
+                    trace,
+                    "--group-size",
+                    self.config["LAB_SAMPLES"],
+                ],
+                self.root / "trace.log",
+                timeout=180,
+            )
+        display_trace(trace)
+
+    def challenge(self, puzzle):
+        if set(self.rows) != set(ARMS):
+            raise RuntimeError(
+                "Train both students before opening the final challenge."
+            )
+        self._predict(
+            puzzle,
+            [
+                (label, export_path(self.root / arm, self.config["LAB_STEPS"]))
+                for arm, label in ARMS.items()
+            ],
+        )
+        print(
+            f"Session elapsed: {(time.monotonic() - self.started) / 60:.1f} min, including pauses."
+        )
+
+
+def show_comparison(rows):
+    import matplotlib.pyplot as plt
+    from matplotlib.ticker import PercentFormatter
+
+    colors = {"grpo": "#8042b6", "opd": "#007c77"}
+    with plt.rc_context(
+        {"font.size": 10, "axes.spines.top": False, "axes.spines.right": False}
+    ):
+        fig, axes = plt.subplots(
+            1, 2, figsize=(10.5, 3.8), layout="constrained", sharey=True
+        )
+        for ax, metric, xlabel in zip(
+            axes,
+            ("step", "elapsed_s"),
+            ("Optimizer steps", "Minutes since launch"),
+            strict=True,
+        ):
+            for arm, label in ARMS.items():
+                x = [
+                    r[metric] / (60 if metric == "elapsed_s" else 1) for r in rows[arm]
+                ]
+                y = [r["solve_rate"] for r in rows[arm]]
+                ax.plot(x, y, marker="o", lw=2.4, ms=5, color=colors[arm], label=label)
+            ax.set_ylim(0, 1.03)
+            ax.set_xlim(left=0)
+            ax.yaxis.set_major_formatter(PercentFormatter(xmax=1))
+            ax.grid(axis="y", color="#dae1e7", linewidth=0.7)
+            ax.set_xlabel(xlabel)
+        axes[0].set_ylabel("Exact solve rate")
+        axes[0].legend(frameon=False)
+        fig.suptitle(
+            "Same puzzles, two ways to measure learning", fontweight="bold", size=14
+        )
+        display(fig)
+        plt.close(fig)
+    table = []
+    for arm, label in ARMS.items():
+        start, end = rows[arm][0], rows[arm][-1]
+        table.append(
+            f"<tr><th>{escape(label)}</th><td>{start['solved']}/{start['puzzles']}</td>"
+            f"<td>{end['solved']}/{end['puzzles']}</td>"
+            f"<td>{100 * (end['solve_rate'] - start['solve_rate']):+.1f} pp</td>"
+            f"<td>{end['elapsed_s'] / 60:.2f} min</td></tr>"
+        )
+    display(
+        HTML(
+            "<table><thead><tr><th>Live run</th><th>Before</th><th>After</th>"
+            "<th>Change</th><th>Through final evaluation</th></tr></thead><tbody>"
+            + "".join(table)
+            + "</tbody></table>"
+            "<p>Time includes loading, training and validation. A single run can be noisy. "
+            "The change is in percentage points (pp).</p>"
+        )
+    )

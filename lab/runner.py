@@ -1,0 +1,188 @@
+"""Launch a fresh TitanRL process and validate the evidence before showing results."""
+
+import json
+import os
+import signal
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+from lab.tasks import make_puzzle, score
+
+ARMS = {"grpo": "GRPO", "opd": "Distillation"}
+RUN_DEFAULTS = {
+    "LAB_PROMPTS": 4,
+    "LAB_SAMPLES": 8,
+    "LAB_EVAL_EVERY": 20,
+    "LAB_EVAL_N": 128,
+    "LAB_LR": 3e-6,
+    "LAB_MAX_TOKENS": 16,
+    "LAB_STEPS": 100,
+}
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def read_rows(path):
+    with Path(path).open(encoding="utf-8") as stream:
+        return [json.loads(line) for line in stream if line.strip()]
+
+
+def validate_run(folder, config):
+    """Every reported point must contain the complete suite from the expected policy."""
+    rows = read_rows(folder / "validation.jsonl")
+    n = int(config["LAB_EVAL_N"])
+    steps, freq = int(config["LAB_STEPS"]), int(config["LAB_EVAL_EVERY"])
+    split = config["LAB_SPLIT"]
+    eval_seed = 42 if split == "test" else int(config["LAB_SEED"])
+    puzzles = [make_puzzle(config["LAB_TASK"], split, i, eval_seed) for i in range(n)]
+    expected = [*range(0, steps, freq), steps]
+    if [row["step"] for row in rows] != expected:
+        raise ValueError(
+            f"Incomplete evaluation schedule in {folder}. Expected {expected}"
+        )
+    previous = -1
+    for row in rows:
+        step = row["step"]
+        if not (row["policy_version"] == step and row["elapsed_s"] > previous):
+            raise ValueError(f"Invalid policy or elapsed time at step {step}")
+        previous = row["elapsed_s"]
+        if len(row["samples"]) != n or row["puzzles"] != n:
+            raise ValueError("Missing evaluation samples")
+        count = 0
+        for puzzle, sample in zip(puzzles, row["samples"], strict=True):
+            if puzzle != sample["puzzle"] or sample["puzzle_id"] != puzzle["id"]:
+                raise ValueError(f"Unexpected held-out puzzle at step {step}")
+            if (
+                sample["min_policy_version"] != step
+                or sample["max_policy_version"] != step
+            ):
+                raise ValueError("Mixed policy versions")
+            solved = score(puzzle, sample["response"])["solved"]
+            if solved != sample["solved"]:
+                raise ValueError("Stored answer disagrees with task scorer")
+            count += solved
+        if count != row["solved"] or count / n != row["solve_rate"]:
+            raise ValueError("Incorrect exact-solve total")
+    return rows
+
+
+def run_process(args, log, *, env=None, timeout=1200, progress=None):
+    """Keep actor logs out of the notebook and stop this process group on timeout."""
+    start = time.monotonic()
+    with log.open("x", encoding="utf-8") as output:
+        proc = subprocess.Popen(
+            [sys.executable, "-u", "-m", *map(str, args)],
+            stdout=output,
+            stderr=subprocess.STDOUT,
+            cwd=ROOT,
+            env=env,
+            start_new_session=True,
+        )
+        try:
+            while proc.poll() is None:
+                elapsed = time.monotonic() - start
+                if elapsed >= timeout:
+                    raise TimeoutError(f"Stopped after {timeout}s. Inspect {log}")
+                if progress:
+                    progress(elapsed)
+                try:
+                    proc.wait(timeout=2)
+                except subprocess.TimeoutExpired:
+                    continue
+        except BaseException:
+            if proc.poll() is None:
+                os.killpg(proc.pid, signal.SIGTERM)
+                try:
+                    proc.wait(timeout=20)
+                except subprocess.TimeoutExpired:
+                    os.killpg(proc.pid, signal.SIGKILL)
+                    proc.wait()
+            raise
+    if proc.returncode:
+        raise RuntimeError(f"{args[0]} exited with code {proc.returncode}. See {log}")
+    return time.monotonic() - start
+
+
+def run_arm(root, arm, config, on_update=print):
+    """Execute one independent training arm. Never resume an earlier run."""
+    label = ARMS[arm]
+    folder = root / arm
+    folder.mkdir(parents=True, exist_ok=False)
+    manifest = {**config, "arm": arm, "LAB_STARTED": time.time()}
+    (folder / "launch.json").write_text(json.dumps(manifest, indent=2))
+    env = {
+        **os.environ,
+        **{k: str(v) for k, v in manifest.items() if k.startswith("LAB_")},
+    }
+    env["PYTHONPATH"] = os.pathsep.join([str(ROOT), env.get("PYTHONPATH", "")])
+    last_seen = 0
+    last_message = 0
+
+    def progress(elapsed):
+        nonlocal last_seen, last_message
+        path = folder / "validation.jsonl"
+        if path.exists():
+            try:
+                events = read_rows(path)
+            except json.JSONDecodeError:
+                return  # A writer may still be finishing the last line.
+            for event in events[last_seen:]:
+                on_update(
+                    f"{label} · {elapsed / 60:.1f} min · step {event['step']:>3} · "
+                    f"{event['solved']}/{event['puzzles']} solved ({event['solve_rate']:.1%})"
+                )
+                last_message = elapsed
+            last_seen = len(events)
+        if elapsed - last_message > 45:
+            state = "training" if last_seen else "loading models and starting workers"
+            on_update(f"{label} · {elapsed / 60:.1f} min · {state}")
+            last_message = elapsed
+
+    on_update(f"{label} · starting from Qwen3-1.7B")
+    duration = run_process(
+        [
+            "torchtitan.rl.train",
+            "--module",
+            "lab.recipe",
+            "--config",
+            arm,
+            "--output-dir",
+            folder,
+        ],
+        folder / "controller.log",
+        env=env,
+        timeout=1200,
+        progress=progress,
+    )
+    progress(duration)
+    rows = validate_run(folder, config)
+    if int(config.get("LAB_EXPORT", 1)):
+        exported = export_path(folder, config["LAB_STEPS"])
+        if not (exported / "config.json").exists() or not any(
+            exported.glob("*.safetensors")
+        ):
+            raise RuntimeError(f"No usable export in {exported}")
+    metrics = read_rows(folder / "metrics.jsonl")
+    train = [
+        r["metrics"] for r in metrics if "rollout/output_tokens/mean" in r["metrics"]
+    ]
+    if len(train) != int(config["LAB_STEPS"]):
+        raise ValueError(
+            f"Expected one training metric row per update, saw {len(train)}"
+        )
+    summary = {
+        "arm": arm,
+        "wall_s": duration,
+        "updates": len(train),
+        "validation": [
+            {k: v for k, v in item.items() if k != "samples"} for item in rows
+        ],
+    }
+    (folder / "summary.json").write_text(json.dumps(summary, indent=2))
+    on_update(f"{label} · completed in {duration / 60:.1f} min")
+    return rows
+
+
+def export_path(folder, steps):
+    return Path(folder) / "checkpoint" / "exports" / f"step-{steps}"

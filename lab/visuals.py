@@ -4,7 +4,6 @@ from html import escape
 
 from lab.tasks import score
 
-
 _STYLE = """
 <style>
 .titan-lab{max-width:900px;margin:1rem 0;color:#eef4ff;background:#101827;border:1px solid #395175;
@@ -35,15 +34,61 @@ _STYLE = """
 .titan-lab .lab-move{padding:8px 10px;margin:6px 0;background:#1d2b43;border-radius:6px;overflow-wrap:anywhere}
 .titan-lab .lab-move b{color:#91e5da;margin-right:.4rem}
 .titan-lab .lab-muted{color:#c4d8f6}
-@media(max-width:650px){.titan-lab .lab-body{grid-template-columns:1fr}}
+.titan-lab .lab-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;
+  list-style:none;margin:8px 0 16px;padding:0}
+.titan-lab .lab-sequence{grid-template-columns:repeat(7,minmax(0,1fr))}
+.titan-lab .lab-cell{display:grid;align-content:center;text-align:center;gap:3px;min-width:0;
+  border:1px solid #46678e;border-radius:8px;background:#1a2b41;padding:6px 2px;color:#f5f8ff;
+  font-size:12px;font-weight:600;line-height:1.2;overflow-wrap:anywhere}
+.titan-lab .lab-cell b{font:700 16px/1.15 ui-monospace,monospace}
+.titan-lab .lab-swatch{display:block;width:16px;height:16px;border:1px solid #d7e5fb;
+  border-radius:50%;margin:0 auto 1px;background:var(--swatch,#9dc8d1)}
+.titan-lab .lab-index{color:#c4d8f6;font-size:10px}
+.titan-lab .lab-chest svg{width:25px;height:20px;margin:auto}
+.titan-lab .lab-chest-gold{border-color:#a88149;background:#2a2630;color:#ffe1a5}
+.titan-lab .lab-chest-stone{color:#ced8e7}
+.titan-lab .lab-pin{margin-bottom:6px}
+.titan-lab .lab-hit{background:#184138;border-color:#78d7b1;color:#bcffe4}
+.titan-lab .lab-miss{background:#512b3a;border-color:#ec9db1;color:#ffdae2}
+.titan-lab .lab-format{margin:8px 0 16px;color:#d9e7fc}
+.titan-lab .lab-model-prompt{margin-top:14px}
+.titan-lab .lab-model-prompt summary{width:fit-content;color:#a8e8fa;cursor:pointer;font-weight:600}
+.titan-lab .lab-model-prompt pre{margin:8px 0 0;white-space:pre-wrap;overflow-wrap:anywhere;color:#d9e7fc}
+@media(max-width:650px){
+  .titan-lab .lab-body{grid-template-columns:1fr}
+}
+@media(max-width:400px){
+  .titan-lab .lab-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
 </style>
 """
 
-_TITLES = {"vault": "Vault Run", "monster": "Monster Match", "cipher": "Cipher Heist"}
+_TITLES = {
+    "keypad": "Vault Code",
+    "loot": "Treasure Sweep",
+    "vault": "Vault Run",
+    "monster": "Monster Match",
+    "cipher": "Cipher Heist",
+}
 _DESCRIPTIONS = {
+    "keypad": "Read the color sequence and unlock a seven-digit PIN.",
+    "loot": "Sweep the gold chests and collect their digits.",
     "vault": "Collect the key, then make it to the exit.",
     "monster": "Read the clues and pick the strongest move.",
     "cipher": "Use the clue to recover the hidden phrase.",
+}
+
+_COLOR_SWATCHES = {
+    "red": "#ef5e70",
+    "blue": "#5796fa",
+    "green": "#56c583",
+    "pink": "#f48ab6",
+    "orange": "#f5a15c",
+    "purple": "#a98bea",
+    "brown": "#a57d68",
+    "yellow": "#ffda70",
+    "black": "#0b111d",
+    "white": "#f9fdff",
 }
 
 _VAULT_ICON = """
@@ -79,7 +124,35 @@ _CIPHER_ICON = """
 </svg>
 """
 
-_ICONS = {"vault": _VAULT_ICON, "monster": _MONSTER_ICON, "cipher": _CIPHER_ICON}
+_KEYPAD_ICON = """
+<svg aria-hidden="true" viewBox="0 0 60 60" width="58" height="58">
+ <rect x="3" y="3" width="54" height="54" rx="13" fill="#243952" stroke="#89e8d4" stroke-width="2"/>
+ <rect x="13" y="11" width="34" height="38" rx="6" fill="#142337" stroke="#a2dceb" stroke-width="2"/>
+ <path d="M19 21h22" stroke="#a2dceb" stroke-width="3" stroke-linecap="round"/>
+ <circle cx="22" cy="30" r="2.4" fill="#ef7c91"/><circle cx="30" cy="30" r="2.4" fill="#eec779"/>
+ <circle cx="38" cy="30" r="2.4" fill="#6ed5ab"/><circle cx="22" cy="39" r="2.4" fill="#8ca7f4"/>
+ <circle cx="30" cy="39" r="2.4" fill="#ba9cf0"/><circle cx="38" cy="39" r="2.4" fill="#e2f2fc"/>
+</svg>
+"""
+
+_LOOT_ICON = """
+<svg aria-hidden="true" viewBox="0 0 60 60" width="58" height="58">
+ <rect x="3" y="3" width="54" height="54" rx="13" fill="#453844" stroke="#ffe0a2" stroke-width="2"/>
+ <path d="M12 29h36v16a3 3 0 0 1-3 3H15a3 3 0 0 1-3-3Zm0 0v-4a9 9 0 0 1 9-9h18a9 9 0 0 1 9 9v4Z"
+  fill="#846145" stroke="#ffe0a2" stroke-width="2"/>
+ <path d="M17 29h26m-20-12v29m14-29v29" stroke="#ffe0a2" stroke-width="2"/>
+ <path d="M26 30h8v8h-8Z" fill="#ffe0a2"/>
+ <path d="M30 32v4" stroke="#453844" stroke-width="1.5"/>
+</svg>
+"""
+
+_ICONS = {
+    "keypad": _KEYPAD_ICON,
+    "loot": _LOOT_ICON,
+    "vault": _VAULT_ICON,
+    "monster": _MONSTER_ICON,
+    "cipher": _CIPHER_ICON,
+}
 
 
 def _text(value):
@@ -195,6 +268,84 @@ def _cipher_art(metadata):
     )
 
 
+def _color_tile(color, caption, position=None):
+    swatch = _COLOR_SWATCHES.get(str(color).lower(), "#9dc8d1")
+    index = f'<span class="lab-index">{position}</span>' if position is not None else ""
+    return (
+        '<li class="lab-cell">'
+        f'{index}<span class="lab-swatch" aria-hidden="true" style="--swatch:{swatch}"></span>'
+        f'<span>{_text(str(color).title())}</span>{caption}</li>'
+    )
+
+
+def _keypad_art(metadata):
+    if not metadata.get("key") or not metadata.get("sequence"):
+        return '<p class="lab-muted">The color key and sequence are in the puzzle prompt.</p>'
+    sequence = "".join(
+        _color_tile(color, "", position)
+        for position, color in enumerate(metadata["sequence"], start=1)
+    )
+    color_key = "".join(
+        _color_tile(color, f'<b>{_text(digit)}</b>')
+        for color, digit in sorted(metadata["key"].items())
+    )
+    return (
+        '<h3>Color sequence</h3><ol class="lab-grid lab-sequence" aria-label="Color sequence">'
+        f'{sequence}</ol><h3>Color key</h3>'
+        f'<ul class="lab-grid" aria-label="Color key">{color_key}</ul>'
+    )
+
+
+def _chest_art(metadata):
+    chests = metadata.get("chests")
+    if not chests:
+        return '<p class="lab-muted">The chests are listed in the puzzle prompt.</p>'
+    tiles = []
+    for position, chest in enumerate(chests, start=1):
+        is_gold = chest.get("kind") == "GOLD"
+        chest_class = "lab-chest-gold" if is_gold else "lab-chest-stone"
+        color = "#ffd181" if is_gold else "#a7b5ca"
+        tiles.append(
+            f'<li class="lab-cell lab-chest {chest_class}">'
+            f'<span class="lab-index">{position}</span>'
+            '<svg aria-hidden="true" viewBox="0 0 26 20">'
+            f'<path d="M2 8h22v9H2Zm0 0V6a4 4 0 0 1 4-4h14a4 4 0 0 1 4 4v2Z" '
+            f'fill="#182238" stroke="{color}" stroke-width="1.6" stroke-linejoin="round"/>'
+            f'<path d="M10 7h6v5h-6Z" fill="{color}"/></svg>'
+            f'<span>{_text(chest.get("kind", ""))}</span>'
+            f'<b>{_text(chest.get("digit", ""))}</b></li>'
+        )
+    return '<h3>Chest row</h3><ol class="lab-grid" aria-label="Chests in order">' + "".join(tiles) + "</ol>"
+
+
+def _pin_slots(length, result=None):
+    digits = (result or {}).get("prediction") or ""
+    matches = (result or {}).get("matches") or []
+    tiles = []
+    for index in range(length):
+        digit = digits[index] if index < len(digits) else ""
+        if index < len(matches) and digit:
+            matched = matches[index]
+            status = "Match" if matched else "Miss"
+            style = " lab-hit" if matched else " lab-miss"
+        else:
+            status = "Empty"
+            style = ""
+        label = f"Slot {index + 1}: {digit or 'empty'}, {status.lower()}"
+        tiles.append(
+            f'<li class="lab-cell{style}" aria-label="{_text(label)}">'
+            f'<span class="lab-index">{index + 1}</span><b>{_text(digit or "–")}</b>'
+            f'<span class="lab-index">{status}</span></li>'
+        )
+    return '<ol class="lab-grid lab-sequence lab-pin" aria-label="Code slots">' + "".join(tiles) + "</ol>"
+
+
+_CODE_INSTRUCTIONS = {
+    "keypad": "Replace each color in the sequence with its digit from the key. Read the sequence in numbered order.",
+    "loot": "Read the numbered chests in order. Keep each GOLD digit and skip every STONE chest.",
+}
+
+
 def _attempt_feedback(task, result):
     details = []
     if task == "vault" and all(
@@ -213,6 +364,8 @@ def _attempt_feedback(task, result):
         details.append(
             f'Character agreement {result["matched_characters"]} of {result["total_characters"]}'
         )
+    elif task in _CODE_INSTRUCTIONS and result.get("valid") and "matched_digits" in result:
+        details.append(f'{result["matched_digits"]} of {result["total_digits"]} digits matched')
     return " · ".join(details)
 
 
@@ -221,7 +374,11 @@ def round_html(puzzle, response=None, label="Your turn"):
     task = puzzle["task"]
     metadata = puzzle.get("metadata", {})
     result = score(puzzle, response) if response is not None else None
-    if task == "vault":
+    if task == "keypad":
+        artwork = _keypad_art(metadata)
+    elif task == "loot":
+        artwork = _chest_art(metadata)
+    elif task == "vault":
         artwork = _vault_art(metadata, result)
     elif task == "monster":
         artwork = _monster_art(metadata)
@@ -229,6 +386,19 @@ def round_html(puzzle, response=None, label="Your turn"):
         artwork = _cipher_art(metadata)
     else:
         artwork = ""
+    prompt = _text(puzzle["prompt"])
+    if task in _CODE_INSTRUCTIONS:
+        length = metadata.get("length", 7)
+        slot_heading = "Your PIN" if task == "keypad" else "Collected digits"
+        mission = (
+            f'<h3>{slot_heading}</h3>{_pin_slots(length, result)}'
+            f'<p class="lab-format">{_CODE_INSTRUCTIONS[task]} '
+            f'Enter {length} digits together, including any leading zero.</p>'
+            '<details class="lab-model-prompt"><summary>Exact model prompt</summary>'
+            f'<pre>{prompt}</pre></details>'
+        )
+    else:
+        mission = f'<h3>Mission brief</h3><p class="lab-prompt">{prompt}</p>'
     feedback = ""
     if result is not None:
         status = "Unlocked" if result["solved"] else "Try another answer"
@@ -251,8 +421,7 @@ def round_html(puzzle, response=None, label="Your turn"):
         f'{_STYLE}<article class="titan-lab"><header class="lab-head">{icon}'
         f'<div><h2>{_text(label)} · {_text(title)}</h2>'
         f'<p>{_text(subtitle)}</p></div></header><div class="lab-body">'
-        f'<div class="lab-board">{artwork}</div><div><h3>Mission brief</h3>'
-        f'<p class="lab-prompt">{_text(puzzle["prompt"])}</p></div></div>'
+        f'<div class="lab-board">{artwork}</div><div>{mission}</div></div>'
         f'{feedback}</article>'
     )
 
@@ -269,11 +438,11 @@ def display_lab_header():
     from IPython.display import HTML, display
 
     display(HTML(
-        f'{_STYLE}<section class="titan-lab"><header class="lab-head">{_VAULT_ICON}'
+        f'{_STYLE}<section class="titan-lab"><header class="lab-head">{_KEYPAD_ICON}'
         '<div><h2>Distillation Lab</h2>'
         '<p>Can you teach a smaller model to solve your puzzle?</p></div></header>'
         '<div class="lab-body"><div><h3>Choose a puzzle</h3>'
-        '<p class="lab-prompt">Vault Run · Monster Match · Cipher Heist</p></div>'
+        '<p class="lab-prompt">Vault Code · Treasure Sweep<br>Vault Run · Monster Match · Cipher Heist</p></div>'
         '<div><h3>Complete the mission</h3>'
         '<p class="lab-prompt">Play a round, train two students on AMD GPUs, '
         'then challenge them with a fresh puzzle.</p></div></div></section>'

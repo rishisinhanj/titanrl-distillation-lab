@@ -4,7 +4,6 @@ import json
 from pathlib import Path
 from textwrap import dedent
 
-
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -35,11 +34,11 @@ def make_notebook():
             """
             # Distillation Lab
 
-            Try to unlock a puzzle yourself. Then train the same starting student twice
+            Decode a vault PIN yourself. Then train the same starting student twice
             on AMD GPUs and see what changes when it learns from a teacher.
 
             **Start here.** Run the settings cell and the **Play a round** cell with
-            Shift+Enter. Vault Run is already selected. Type your answer into
+            Shift+Enter. Vault Code is already selected. Type your answer into
             `YOUR_ANSWER` and run that cell to see what worked.
 
             For live training, follow the repository's AMD setup instructions and
@@ -53,10 +52,12 @@ def make_notebook():
             from lab.visuals import display_lab_header, display_round
 
             # Change these settings here, then rerun the cells below.
-            TASK = "vault"  # Vault Run ("vault"), Monster Match ("monster"), or Cipher Heist ("cipher")
+            # Vault Code ("keypad"), Treasure Sweep ("loot"), Vault Run ("vault"),
+            # Monster Match ("monster"), or Cipher Heist ("cipher").
+            TASK = "keypad"
             SEED = 42
             PUZZLE_INDEX = 0
-            RUN_GPU = False  # Set True after provisioning the AMD GPU environment.
+            RUN_GPU = True  # Set False to play without launching GPU training.
 
             display_lab_header()
             """,
@@ -68,6 +69,8 @@ def make_notebook():
 
             | Game | What to enter |
             | --- | --- |
+            | **Vault Code** | Look up the digit for each color and enter all seven digits in order |
+            | **Treasure Sweep** | Keep the digits on GOLD chests in order and skip STONE chests |
             | **Vault Run** | A string of U, D, L, and R moves within the budget |
             | **Monster Match** | One letter from A to D |
             | **Cipher Heist** | The exact decoded phrase. Generated phrases can sound unusual. |
@@ -103,8 +106,9 @@ def make_notebook():
             then run preflight. The preview shows how the original student and
             teacher tackle your puzzle.
 
-            Run the two training cells in order. Both start from the same student
-            checkpoint, use the same task, and produce a fresh checkpoint for replay.
+            Run the two training cells in order. The pair uses the same initial
+            student checkpoint, task, seed, and planned rollout budget. Each arm
+            produces its own checkpoint for replay.
             """,
         ),
         code(
@@ -135,6 +139,11 @@ def make_notebook():
             In GRPO, the game scores each complete attempt. An attempt above its
             group’s average reward gets a positive reward advantage. A group
             whose rewards are all equal supplies zero reward advantage.
+
+            In the two PIN games, GRPO gets partial credit for matching digits.
+            A valid code with six correct digits earns the same reward regardless
+            of which digit was wrong. The chart counts only exact solves.
+            Can you predict what happens if all eight attempts tie?
             """,
         ),
         code(
@@ -154,6 +163,10 @@ def make_notebook():
             assigns that token a higher probability than the student, the teacher
             signal is positive. That gives the student feedback even when every
             attempt in a group earns the same task reward.
+
+            This run uses pure distillation. The game still records scores for
+            comparison, but its reward has zero weight in the update. The teacher
+            never supplies a solution for the student to copy.
             """,
         ),
         code(
@@ -171,6 +184,8 @@ def make_notebook():
             Compare exact solves for the original student and both trained students
             on the same held-out puzzles. Then inspect the token feedback. Can you
             find a token the teacher would boost and one it would discourage?
+            The lock panel marks individual digits. A model token can contain
+            multiple digits, so read the token text beside its feedback.
             """,
         ),
         code(

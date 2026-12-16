@@ -10,15 +10,44 @@ from lab.visuals import display_round, round_html
 class TestVisuals(TestCase):
     def test_all_rounds_render(self):
         for task, heading in (
-            ("vault", "Vault Run"), ("monster", "Monster Match"), ("cipher", "Cipher Heist")
+            ("keypad", "Vault Code"),
+            ("loot", "Treasure Sweep"),
+            ("vault", "Vault Run"),
+            ("monster", "Monster Match"),
+            ("cipher", "Cipher Heist"),
         ):
             with self.subTest(task=task):
                 puzzle = make_puzzle(task, "play", 0, 42)
                 panel = round_html(puzzle)
                 self.assertIn(heading, panel)
-                self.assertIn("Mission brief", panel)
+                self.assertIn(
+                    "Exact model prompt" if task in {"keypad", "loot"} else "Mission brief",
+                    panel,
+                )
                 self.assertIn("<svg", panel)
                 self.assertNotIn('class="lab-result"', panel)
+
+    def test_code_panels_keep_solution_hidden_and_mark_attempts(self):
+        for task in ("keypad", "loot"):
+            with self.subTest(task=task):
+                puzzle = make_puzzle(task, "play", 0, 42)
+                solution = puzzle["answer"]
+                panel = round_html(puzzle)
+                self.assertNotIn(solution, panel)
+                self.assertEqual(panel.count(">Empty</span>"), 7)
+                self.assertIn("Color sequence" if task == "keypad" else "Chest row", panel)
+
+                wrong_digit = "0" if solution[0] != "0" else "1"
+                attempt = wrong_digit + solution[1:]
+                scored = round_html(puzzle, attempt)
+                self.assertIn("6 of 7 digits matched", scored)
+                self.assertEqual(scored.count('class="lab-cell lab-hit"'), 6)
+                self.assertEqual(scored.count('class="lab-cell lab-miss"'), 1)
+                self.assertNotIn(solution, scored)
+
+                solved = round_html(puzzle, solution)
+                self.assertIn("Unlocked", solved)
+                self.assertEqual(solved.count('class="lab-cell lab-hit"'), 7)
 
     def test_cipher_does_not_reveal_plaintext(self):
         puzzle = {
