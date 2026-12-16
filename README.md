@@ -27,7 +27,7 @@ Choose a mode in the first cell.
 | `RUN_MODE = "quick"` | Train for 100 updates per student. Compare early progress, even if one or both students miss the target. |
 | `RUN_GPU = False` | Play the puzzles and investigate a real set of saved answers in a Python 3.11+ Jupyter kernel. No model downloads or training. |
 
-Two [end-to-end notebook runs](results/README.md#current-workshop) took **17 min 44 s and 17 min 54 s** on the prepared eight-GPU node. That includes the GPU checks, both training runs, exports, token exercise and final replay. Allow extra time for your guesses and discussion. The Docker build and model downloads happen before the session.
+Two [end-to-end notebook runs](results/README.md#current-workshop) took **17 min 54 s and 17 min 44 s** on the prepared eight-GPU node. That includes the GPU checks, both training runs, exports, token exercise and final replay. Allow extra time for your guesses and discussion. The Docker build and model downloads happen before the session.
 
 ## What to watch for
 
@@ -37,7 +37,7 @@ Can a model **learn faster and still lose**? In the [three-seed Race benchmark](
 
 Those numbers describe the matched experiment on this node. In each run we checked 128 unseen locks every 20 updates. To finish a milestone a student had to meet it **twice in a row**. One seed favored GRPO at the harder 50% milestone. A single live run may play out differently. In the two live workshop rehearsals, distillation again used 20 fewer updates to reach 25%, but **GRPO got there 4.0 and 1.2 seconds earlier**. Can you see why the two charts tell different stories?
 
-The workshop keeps tied groups for both methods. We also [tested TitanRL’s default GRPO filter](results/README.md#what-happens-when-grpo-drops-tied-groups). Dropping ties improved Quick accuracy but required more attempts. All three filtered Race runs reached both targets and later stopped when the trainer could no longer form usable batches.
+The workshop keeps tied groups for both methods. We also [tested TitanRL’s default GRPO filter](results/README.md#what-happens-when-grpo-drops-tied-groups). The filtered Quick runs finished with higher accuracy and used more attempts. All three filtered Race runs reached both targets and later hit TitanRL’s stop rule after 10 consecutive untrainable batches.
 
 **Bonus puzzle for developers.** A student scored zero on a Quick run. Did it get every digit wrong? Inspect the recorded attempts, change one keypad rule and see how many vaults would have opened. The retry leaves the official scores intact.
 
