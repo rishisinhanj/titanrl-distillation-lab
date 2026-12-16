@@ -1,6 +1,6 @@
 # Prism Lock · Can a small model crack the vault?
 
-[Open the notebook](Distillation_Lab.ipynb) · [Prepare an AMD node](SETUP.md) · [Experiment design](docs/experiment.md)
+[Open the notebook](Distillation_Lab.ipynb) · [Prepare an AMD node](SETUP.md) · [Worked example with spoilers](results/prism/example.ipynb) · [Experiment design](docs/experiment.md)
 
 The vault scanner remembers which two digits belong to each pair of colors, but it lost their order. Use the five clue cards to recover the key and try a PIN. Then teach two copies of **Qwen3‑1.7B** to unlock fresh vaults. One learns from game scores with GRPO. The other samples its own answers and gets feedback on each token from a frozen **Qwen3‑8B** teacher. Which one learns the combination faster?
 
@@ -20,6 +20,21 @@ tools/start_lab.sh
 Open `Distillation_Lab.ipynb` in JupyterLab. Run the settings cell, solve the first vault, then type your guess in `YOUR_ANSWER`. Keep any leading zero. Open **Need a hint?** if you get stuck. Run the remaining cells in order to train both students, inspect a real token trace and challenge the exported students.
 
 **Only here to play?** Use a local Python 3.11+ Jupyter kernel and set `RUN_GPU = False`. The puzzles and interactive scoring work without model downloads. The notebook skips training and shows no simulated GPU results.
+
+## What to look for
+
+Play first, then predict which model will solve more locks. Watch the two curves at 20, 40 and 60 updates. Compare the time spent loading models with the time spent learning. Can you find a group where the eight scores tie, even though the teacher strongly disagrees with one digit?
+
+In the [first live Prism Lock rehearsal](results/prism/rehearsal-1.json) both starting models solved 5 of 128 held-out locks. The GRPO student finished at 10, and the distilled student finished at 74. The [worked example](results/prism/example.ipynb) contains the actual training curves and the final replay. Results vary between runs.
+
+<details>
+<summary>Try the math from the worked example</summary>
+
+In one group, all eight attempts earned the same game reward, 0.20. Their relative reward advantages were zero. Look at row 3 of the token table. After the same prefix, the original student gave the sampled digit a probability of about 99.96%. The teacher gave it about 0.0014%.
+
+The difference between their log probabilities is about −11.20. The teacher provided a strong signal against that digit even when the game could not rank the eight attempts. This is an offline rescore of an actual student attempt. The training loss also accounts for how old a sampled response is.
+
+</details>
 
 ## What the scores mean
 
@@ -44,7 +59,7 @@ Change `TASK` in the first cell, then rerun from the top.
 | `vault` | Vault Run | Collect a key and find a route to the exit on a 5×5 board. |
 | `cipher` | Cipher Heist | Decode a message with a substitution, number or reversal rule. |
 
-Vault Run and Cipher Heist are challenge modes. In initial calibration the teacher struggled with these, so they are useful for exploring where distillation can fail.
+See [the game trials](results/DEVELOPMENT.md) for how we chose Prism Lock and an example where GRPO finished ahead. Vault Run and Cipher Heist are challenge modes. In initial calibration the teacher struggled with these, so they are useful for exploring where distillation can fail.
 
 ## Under the hood
 

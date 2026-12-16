@@ -1,0 +1,303 @@
+{
+  "environment": {
+    "lab_sha256": "892062cfb876ec9372fbcccc7422173f7b37b88c988b4240dd4a5cc37ea0c82e",
+    "checkpoints": {
+      "Qwen/Qwen3-1.7B": "70d244cc86ccca08cf5af4e1e306ecf908b1ad5e",
+      "Qwen/Qwen3-8B": "b968826d9c46dd6066d109eabc6255188de91218"
+    },
+    "packages": {
+      "torchmonarch": "0.8.0.dev0",
+      "torchstore": "0.0.0.dev0",
+      "renderers": "0.1.12",
+      "transformers": "5.18.0",
+      "triton-rocm": "3.9.0+gitb7ddcf86"
+    },
+    "gpu": "AMD Instinct MI355X",
+    "visible": 8,
+    "hip": "7.16.26385",
+    "torch": "2.16.0.dev20261107+rocm10.1",
+    "vllm": "0.30.0.dev0+g9f03b510c",
+    "python": "3.14.8"
+  },
+  "seconds": 636.996,
+  "arms": {
+    "grpo": {
+      "arm": "grpo",
+      "wall_s": 239.4337770261336,
+      "updates": 100,
+      "mean_policy_age": 2.94,
+      "max_policy_age": 3.0,
+      "training_samples": 3200,
+      "trainable_groups": 400,
+      "metric_only_groups": 0,
+      "recorded_attempts": 3296,
+      "recorded_output_tokens": 19856,
+      "equal_reward_group_fraction": 0.3825,
+      "validation": [
+        {
+          "step": 0,
+          "elapsed_s": 103.16,
+          "solved": 5,
+          "puzzles": 128,
+          "solve_mask": "00000001000000000000000001001000000000000000000000000000100000000000000000000000000000000000000001000000000000000000000000000000"
+        },
+        {
+          "step": 20,
+          "elapsed_s": 140.897,
+          "solved": 3,
+          "puzzles": 128,
+          "solve_mask": "00000000001000000000000000000000000000000000000000000000000000000010000010000000000000000000000000000000000000000000000000000000"
+        },
+        {
+          "step": 40,
+          "elapsed_s": 161.747,
+          "solved": 4,
+          "puzzles": 128,
+          "solve_mask": "00000000000000000000000000000000000000000000000000000000000000000010000010000000000001000000000000000000000000000000000000001000"
+        },
+        {
+          "step": 60,
+          "elapsed_s": 182.686,
+          "solved": 6,
+          "puzzles": 128,
+          "solve_mask": "00000000000000000000010000000000000000000000000000000000000001000010000000000000000001000001000000000000000000000000000000001000"
+        },
+        {
+          "step": 80,
+          "elapsed_s": 203.546,
+          "solved": 12,
+          "puzzles": 128,
+          "solve_mask": "00000000001000000000000000000000000000001000000000000000010011000010000100000100000001000001000000001000000000000000000000001000"
+        },
+        {
+          "step": 100,
+          "elapsed_s": 228.343,
+          "solved": 10,
+          "puzzles": 128,
+          "solve_mask": "00000000001000000000000001000000000100001000000000000000010001000000000100000100000001000000000000001000000000000000000000000000"
+        }
+      ],
+      "milestones": {
+        "25%": {
+          "met_at_start": false,
+          "confirmed_step": null,
+          "confirmed_s": null
+        },
+        "50%": {
+          "met_at_start": false,
+          "confirmed_step": null,
+          "confirmed_s": null
+        }
+      }
+    },
+    "opd": {
+      "arm": "opd",
+      "wall_s": 266.50548930908553,
+      "updates": 100,
+      "mean_policy_age": 2.94,
+      "max_policy_age": 3.0,
+      "training_samples": 3200,
+      "trainable_groups": 400,
+      "metric_only_groups": 0,
+      "recorded_attempts": 3296,
+      "recorded_output_tokens": 20052,
+      "equal_reward_group_fraction": 0.18,
+      "validation": [
+        {
+          "step": 0,
+          "elapsed_s": 119.095,
+          "solved": 5,
+          "puzzles": 128,
+          "solve_mask": "00000001000000000000000001001000000000000000000000000000100000000000000000000000000000000000000001000000000000000000000000000000"
+        },
+        {
+          "step": 20,
+          "elapsed_s": 158.644,
+          "solved": 15,
+          "puzzles": 128,
+          "solve_mask": "00000010000000000000010000000000000000000000000000010000110000010000010100000000100001100001000000001000000000000010000000000100"
+        },
+        {
+          "step": 40,
+          "elapsed_s": 181.664,
+          "solved": 45,
+          "puzzles": 128,
+          "solve_mask": "00100000000001011000010001100000100100000001001000110001111100110001010111100000110001000001100000001101101000001010111000110101"
+        },
+        {
+          "step": 60,
+          "elapsed_s": 205.157,
+          "solved": 68,
+          "puzzles": 128,
+          "solve_mask": "10110000001001011010010101100000100100010101001100111101110101111101110101101001110101101001110000001111101001111010111000111101"
+        },
+        {
+          "step": 80,
+          "elapsed_s": 228.632,
+          "solved": 77,
+          "puzzles": 128,
+          "solve_mask": "10110100011001111010010101100000100100010111101110111101110100110111111101100011110001100001111001001111101011111011111101110101"
+        },
+        {
+          "step": 100,
+          "elapsed_s": 255.598,
+          "solved": 74,
+          "puzzles": 128,
+          "solve_mask": "10110100011001110010010101000000110100010111111010111101110100110011111111100011110001011001111000001111101011011011111001110101"
+        }
+      ],
+      "milestones": {
+        "25%": {
+          "met_at_start": false,
+          "confirmed_step": 60,
+          "confirmed_s": 205.157
+        },
+        "50%": {
+          "met_at_start": false,
+          "confirmed_step": 80,
+          "confirmed_s": 228.632
+        }
+      }
+    }
+  },
+  "task": "prism",
+  "seed": 42,
+  "illustrative_rescore": {
+    "group_id": 3,
+    "rollout_id": 0,
+    "equal_rewards": true,
+    "is_policy_zero": true,
+    "policy_versions": {
+      "min": 0,
+      "max": 0
+    },
+    "rescore": {
+      "student": "Qwen3-1.7B",
+      "teacher": "Qwen3-8B",
+      "temperature": 1.0,
+      "kl_coef": 1.0
+    },
+    "siblings": [
+      {
+        "rollout_id": 0,
+        "reward": 0.19999999999999998,
+        "advantage": 0.0
+      },
+      {
+        "rollout_id": 1,
+        "reward": 0.19999999999999998,
+        "advantage": 0.0
+      },
+      {
+        "rollout_id": 2,
+        "reward": 0.19999999999999998,
+        "advantage": 0.0
+      },
+      {
+        "rollout_id": 3,
+        "reward": 0.19999999999999998,
+        "advantage": 0.0
+      },
+      {
+        "rollout_id": 4,
+        "reward": 0.19999999999999998,
+        "advantage": 0.0
+      },
+      {
+        "rollout_id": 5,
+        "reward": 0.19999999999999998,
+        "advantage": 0.0
+      },
+      {
+        "rollout_id": 6,
+        "reward": 0.19999999999999998,
+        "advantage": 0.0
+      },
+      {
+        "rollout_id": 7,
+        "reward": 0.19999999999999998,
+        "advantage": 0.0
+      }
+    ],
+    "completion": "94636",
+    "omitted_token_count": 0,
+    "tokens": [
+      {
+        "position": 1,
+        "token_id": 24,
+        "text": "9",
+        "rollout_logprob": -0.000971917703282088,
+        "student_logprob": -0.0008388815331272781,
+        "teacher_logprob": -3.6954811548639555e-06,
+        "teacher_advantage": 0.0008351860519724141
+      },
+      {
+        "position": 2,
+        "token_id": 19,
+        "text": "4",
+        "rollout_logprob": -0.0002308817347511649,
+        "student_logprob": -0.00046278259833343327,
+        "teacher_logprob": 0.0,
+        "teacher_advantage": 0.00046278259833343327
+      },
+      {
+        "position": 3,
+        "token_id": 21,
+        "text": "6",
+        "rollout_logprob": -0.0009937116410583258,
+        "student_logprob": -0.0004435985756572336,
+        "teacher_logprob": -11.201428413391113,
+        "teacher_advantage": -11.200984814815456
+      },
+      {
+        "position": 4,
+        "token_id": 18,
+        "text": "3",
+        "rollout_logprob": -2.145764938177308e-06,
+        "student_logprob": -2.8610190838662675e-06,
+        "teacher_logprob": -9.250096321105957,
+        "teacher_advantage": -9.250093460086873
+      },
+      {
+        "position": 5,
+        "token_id": 21,
+        "text": "6",
+        "rollout_logprob": -2.7418100216891617e-06,
+        "student_logprob": -4.172316494077677e-06,
+        "teacher_logprob": -1.8871623277664185,
+        "teacher_advantage": -1.8871581554499244
+      },
+      {
+        "position": 6,
+        "token_id": 151645,
+        "text": "<|im_end|>",
+        "rollout_logprob": -4.291525328881107e-06,
+        "student_logprob": -3.6954811548639555e-06,
+        "teacher_logprob": 0.0,
+        "teacher_advantage": 3.6954811548639555e-06
+      }
+    ]
+  },
+  "play": {
+    "prism-play-42-1": [
+      {
+        "response": "56916",
+        "solved": 0
+      },
+      {
+        "response": "16590",
+        "solved": 1
+      }
+    ],
+    "prism-play-42-0": [
+      {
+        "response": "85928",
+        "solved": 0
+      },
+      {
+        "response": "97258",
+        "solved": 1
+      }
+    ]
+  }
+}
