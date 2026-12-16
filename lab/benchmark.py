@@ -5,14 +5,15 @@ import json
 import os
 import tempfile
 from pathlib import Path
-from time import time
+from time import monotonic, time
 
+from lab.check import source_digest
 from lab.runner import RUN_DEFAULTS, confirmed_crossing, run_arm
 
 # Counterbalance launch order. Keep the exact same evaluation puzzles for each
 # seed. These are independent training runs, not independent test datasets.
 PAIRS = ((42, ("grpo", "opd")), (43, ("opd", "grpo")), (44, ("grpo", "opd")))
-TARGET = 0.25
+TARGETS = (0.25, 0.5)
 
 
 def pack(rows):
@@ -29,8 +30,22 @@ def pack(rows):
     ]
 
 
-def run_pair(root, task, seed, order, config, *, deadline=None):
-    pair = root / f"{task}-{seed}"
+def milestones(rows):
+    result = {}
+    for target in TARGETS:
+        started_above = rows[0]["solve_rate"] >= target
+        hit = confirmed_crossing(rows, target)
+        result[f"{target:.0%}"] = {
+            "met_at_start": started_above,
+            "confirmed_step": hit["step"] if hit is not None else None,
+            "confirmed_s": round(hit["elapsed_s"], 3) if hit is not None else None,
+        }
+    return result
+
+
+def run_pair(root, task, seed, order, config, *, deadline=None, filter_control=False):
+    name = "stock" if filter_control else task
+    pair = root / f"{name}-{seed}"
     pair.mkdir()
     config = {
         **config,
@@ -38,21 +53,61 @@ def run_pair(root, task, seed, order, config, *, deadline=None):
         "LAB_TASK": task,
         "LAB_SPLIT": "test",
         "LAB_EXPORT": 0,
-        "LAB_FILTER_ZERO": 0,
+        "LAB_FILTER_ZERO": int(filter_control),
     }
-    record = {"task": task, "seed": seed, "order": order, "arms": {}}
+    record = {
+        "task": task,
+        "seed": seed,
+        "order": order,
+        "filter_control": filter_control,
+        "lab_sha256": source_digest(),
+        "arms": {arm: {"status": "not_started"} for arm in order},
+    }
+
+    def save():
+        temporary = pair / "pair.tmp"
+        temporary.write_text(json.dumps(record, indent=2) + "\n")
+        temporary.replace(pair / "pair.json")
+
+    save()
     for arm in order:
         if deadline and time() + 1210 >= deadline:
             raise TimeoutError("Insufficient time for another full training run.")
         print(f"Starting {task}, seed {seed}, {arm}", flush=True)
-        rows = run_arm(pair, arm, config, on_update=lambda msg: print(msg, flush=True))
-        summary = json.loads((pair / arm / "summary.json").read_text())
-        summary["validation"] = pack(rows)
-        hit = confirmed_crossing(rows, TARGET)
-        summary["confirmed_step"] = hit["step"] if hit is not None else None
-        summary["confirmed_s"] = round(hit["elapsed_s"], 3) if hit is not None else None
-        record["arms"][arm] = summary
-        (pair / "pair.json").write_text(json.dumps(record, indent=2) + "\n")
+        started = monotonic()
+        record["arms"][arm] = {"status": "running"}
+        save()
+        try:
+            rows = run_arm(
+                pair, arm, config, on_update=lambda msg: print(msg, flush=True)
+            )
+            summary = json.loads((pair / arm / "summary.json").read_text())
+            summary.update(
+                status="complete", validation=pack(rows), milestones=milestones(rows)
+            )
+            record["arms"][arm] = summary
+        except BaseException as exc:
+            # Diagnostics and any partial evaluations remain in this arm's folder.
+            record["arms"][arm] = {
+                "status": "timeout"
+                if isinstance(exc, TimeoutError)
+                else "interrupted"
+                if isinstance(exc, KeyboardInterrupt)
+                else "failed",
+                "error_class": type(exc).__name__,
+                "wall_s": round(monotonic() - started, 3),
+            }
+            save()
+            raise
+        save()
+    if len(order) == 2:
+        left, right = (
+            record["arms"][key]["validation"][0]["solve_mask"] for key in order
+        )
+        record["initial_solve_disagreements"] = sum(
+            a != b for a, b in zip(left, right, strict=True)
+        )
+        save()
     return record
 
 
@@ -81,27 +136,24 @@ def main():
         "LAB_MODELS": str(Path(os.getenv("LAB_MODELS", "models")).resolve()),
         "LAB_RUNS": str(out),
     }
+    (root / "plan.json").write_text(
+        json.dumps(
+            {"seeds": args.seeds, "filter_control": args.filter_control}, indent=2
+        )
+        + "\n"
+    )
     for seed, order in PAIRS:
         if seed not in args.seeds:
             continue
-        if args.filter_control:
-            if args.deadline and time() + 1210 >= args.deadline:
-                raise TimeoutError("Insufficient time for another training run.")
-            folder = root / f"stock-{seed}"
-            run_arm(
-                folder,
-                "grpo",
-                {
-                    **config,
-                    "LAB_SEED": seed,
-                    "LAB_TASK": "keypad",
-                    "LAB_SPLIT": "test",
-                    "LAB_EXPORT": 0,
-                    "LAB_FILTER_ZERO": 1,
-                },
-            )
-        else:
-            run_pair(root, "keypad", seed, order, config, deadline=args.deadline)
+        run_pair(
+            root,
+            "keypad",
+            seed,
+            ("grpo",) if args.filter_control else order,
+            config,
+            deadline=args.deadline,
+            filter_control=args.filter_control,
+        )
 
 
 if __name__ == "__main__":

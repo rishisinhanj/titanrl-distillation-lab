@@ -28,7 +28,7 @@ Open `Distillation_Lab.ipynb` in JupyterLab. Run the settings cell, solve the fi
 - **On-policy distillation** uses the difference between the teacher and student log probabilities on tokens the student sampled. The task score is still recorded, with zero weight in this update.
 - **Two clocks** show learning by optimizer step and elapsed minutes. Model loading and evaluation count toward elapsed time. The teacher costs an extra forward pass, so fewer steps can still take longer.
 
-The two live runs start from the same student weights, use the same puzzle sequence and keep equal-reward groups in both arms. Each model generates its own attempts. The comparison cell replays actual TitanRL evaluation responses. The final challenge uses the exported weights with Transformers, where greedy choices can differ slightly from TitanRL.
+The two live runs start from the same student weights, use the same seeded stream of training puzzles and keep equal-reward groups in both arms. Asynchronous sampling can change which attempts reach each update. Both runs face the same 128 evaluation puzzles. Each model generates its own attempts. The comparison cell replays actual TitanRL evaluation responses. The final challenge uses the exported weights with Transformers, where greedy choices can differ slightly from TitanRL.
 
 ## Pick another mission
 

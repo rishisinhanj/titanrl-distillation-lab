@@ -70,6 +70,20 @@ def validate_run(folder, config):
     return rows
 
 
+def recorded_rollouts(path):
+    """Count logged, non-evaluation generation. Async workers can run ahead."""
+    attempts = tokens = 0
+    with Path(path).open(encoding="utf-8") as stream:
+        for line in stream:
+            row = json.loads(line)
+            if row["is_validation"]:
+                continue
+            attempts += 1
+            for turn in row["turns"]:
+                tokens += len(turn["completion_token_ids"] or [])
+    return {"recorded_attempts": attempts, "recorded_output_tokens": tokens}
+
+
 def run_process(args, log, *, env=None, timeout=1200, progress=None):
     """Keep actor logs out of the notebook and stop this process group on timeout."""
     start = time.monotonic()
@@ -214,14 +228,16 @@ def run_arm(root, arm, config, on_update=print):
         "mean_policy_age": sum(m["train_batch/policy_age/mean"] for m in train)
         / len(train),
         "max_policy_age": max(m["train_batch/policy_age_max"] for m in train),
-        "train_rollout_tokens": round(
-            sum(
-                m["rollout/output_tokens/mean"]
-                * m["train_batch/num_rollout_groups"]
-                * config["LAB_SAMPLES"]
-                for m in train
-            )
+        "training_samples": int(
+            sum(m["train_batch/num_training_samples"] for m in train)
         ),
+        "trainable_groups": int(
+            sum(m["train_batch/num_rollout_groups"] for m in train)
+        ),
+        "metric_only_groups": int(
+            sum(m["train_batch/num_metric_only_groups"] for m in train)
+        ),
+        **recorded_rollouts(folder / "rollout_samples.jsonl"),
         "equal_reward_group_fraction": sum(
             m["rollout_reward/group_zero_std_frac/mean"] for m in train
         )

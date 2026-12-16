@@ -3,7 +3,7 @@ import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from lab.runner import confirmed_crossing, run_process, validate_run
+from lab.runner import confirmed_crossing, recorded_rollouts, run_process, validate_run
 from lab.tasks import make_puzzle
 
 
@@ -83,6 +83,18 @@ class ValidationTests(unittest.TestCase):
         ]
         self.assertIsNone(confirmed_crossing(rows[:4], 0.25))
         self.assertEqual(confirmed_crossing(rows, 0.25)["step"], 4)
+
+    def test_recorded_tokens_exclude_validation_and_count_all_logged_attempts(self):
+        path = self.root / "rollout_samples.jsonl"
+        attempts = [
+            {"is_validation": validate, "turns": [{"completion_token_ids": ids}]}
+            for validate, ids in ((True, [1]), (False, [2, 3]), (False, [4, 5, 6]))
+        ]
+        path.write_text("".join(json.dumps(row) + "\n" for row in attempts))
+        self.assertEqual(
+            recorded_rollouts(path),
+            {"recorded_attempts": 2, "recorded_output_tokens": 5},
+        )
 
     def test_retry_preserves_logs(self):
         path = self.root / "test.log"
