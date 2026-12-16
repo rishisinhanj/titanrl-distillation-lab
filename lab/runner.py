@@ -1,5 +1,6 @@
 """Launch a fresh TitanRL process and validate the evidence before showing results."""
 
+from contextlib import suppress
 import json
 import os
 import signal
@@ -70,6 +71,8 @@ def validate_run(folder, config):
 def run_process(args, log, *, env=None, timeout=1200, progress=None):
     """Keep actor logs out of the notebook and stop this process group on timeout."""
     start = time.monotonic()
+    if log.exists():
+        log = log.with_name(f"{log.stem}-{time.time_ns()}.log")
     with log.open("x", encoding="utf-8") as output:
         proc = subprocess.Popen(
             [sys.executable, "-u", "-m", *map(str, args)],
@@ -91,17 +94,43 @@ def run_process(args, log, *, env=None, timeout=1200, progress=None):
                 except subprocess.TimeoutExpired:
                     continue
         except BaseException:
-            if proc.poll() is None:
-                os.killpg(proc.pid, signal.SIGTERM)
-                try:
-                    proc.wait(timeout=20)
-                except subprocess.TimeoutExpired:
-                    os.killpg(proc.pid, signal.SIGKILL)
-                    proc.wait()
+            _stop_workers(proc)
             raise
     if proc.returncode:
-        raise RuntimeError(f"{args[0]} exited with code {proc.returncode}. See {log}")
+        _stop_workers(proc)
+        with log.open("rb") as handle:
+            handle.seek(max(0, log.stat().st_size - 2048))
+            hint = handle.read().decode(errors="replace").strip().splitlines()[-2:]
+        raise RuntimeError(
+            f"{args[0]} exited with code {proc.returncode}. See {log}\n"
+            + "\n".join(hint)
+        )
     return time.monotonic() - start
+
+
+def _stop_workers(proc):
+    # Every launch starts its own session. Check the entire group even if its
+    # leader has already exited, since Monarch starts separate worker processes.
+    with suppress(ProcessLookupError):
+        os.killpg(proc.pid, signal.SIGTERM)
+        for _ in range(40):
+            proc.poll()
+            os.killpg(proc.pid, 0)
+            time.sleep(0.5)
+        os.killpg(proc.pid, signal.SIGKILL)
+    proc.wait()
+
+
+def confirmed_crossing(rows, target):
+    """Time of the second of two consecutive qualifying observed evaluations."""
+    return next(
+        (
+            b
+            for a, b in zip(rows, rows[1:])
+            if min(a["solve_rate"], b["solve_rate"]) >= target
+        ),
+        None,
+    )
 
 
 def run_arm(root, arm, config, on_update=print):
@@ -109,7 +138,12 @@ def run_arm(root, arm, config, on_update=print):
     label = ARMS[arm]
     folder = root / arm
     folder.mkdir(parents=True, exist_ok=False)
-    manifest = {**config, "arm": arm, "LAB_STARTED": time.time()}
+    manifest = {
+        **config,
+        "arm": arm,
+        "LAB_LAUNCH_MONOTONIC": time.monotonic(),
+        "started_epoch": time.time(),
+    }
     (folder / "launch.json").write_text(json.dumps(manifest, indent=2))
     env = {
         **os.environ,
@@ -175,6 +209,21 @@ def run_arm(root, arm, config, on_update=print):
         "arm": arm,
         "wall_s": duration,
         "updates": len(train),
+        "mean_policy_age": sum(m["train_batch/policy_age/mean"] for m in train)
+        / len(train),
+        "max_policy_age": max(m["train_batch/policy_age_max"] for m in train),
+        "train_rollout_tokens": round(
+            sum(
+                m["rollout/output_tokens/mean"]
+                * m["train_batch/num_rollout_groups"]
+                * config["LAB_SAMPLES"]
+                for m in train
+            )
+        ),
+        "equal_reward_group_fraction": sum(
+            m["rollout_reward/group_zero_std_frac/mean"] for m in train
+        )
+        / len(train),
         "validation": [
             {k: v for k, v in item.items() if k != "samples"} for item in rows
         ],

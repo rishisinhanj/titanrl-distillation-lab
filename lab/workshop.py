@@ -9,7 +9,15 @@ from pathlib import Path
 
 from IPython.display import HTML, display
 
-from lab.runner import ARMS, RUN_DEFAULTS, export_path, read_rows, run_arm, run_process
+from lab.runner import (
+    confirmed_crossing,
+    ARMS,
+    RUN_DEFAULTS,
+    export_path,
+    read_rows,
+    run_arm,
+    run_process,
+)
 from lab.tasks import TASKS
 from lab.trace import display_trace
 from lab.visuals import display_round
@@ -120,37 +128,39 @@ class Workshop:
     def compare(self):
         if set(self.rows) != set(ARMS):
             raise RuntimeError("Complete both live runs before comparing them.")
-        show_comparison(self.rows)
+        show_comparison(self.rows, target=0.25 if self.task == "keypad" else None)
         self._show_replay()
 
     def _show_replay(self):
-        # Choose the first held-out problem that changed for either arm.
-        before = self.rows["grpo"][0]["samples"]
-        grpo = self.rows["grpo"][-1]["samples"]
-        opd = self.rows["opd"][-1]["samples"]
-        index = next(
-            (
-                i
-                for i, (a, b, c) in enumerate(zip(before, grpo, opd, strict=True))
-                if not a["solved"] and (b["solved"] or c["solved"])
-            ),
-            None,
-        )
-        if index is None:
-            print(
-                "The models did not convert an initial GRPO miss to a solve on this suite."
+        before = {k: v[0]["samples"] for k, v in self.rows.items()}
+        after = {k: v[-1]["samples"] for k, v in self.rows.items()}
+        changed = [
+            i
+            for i in range(len(before["grpo"]))
+            if any(
+                not before[arm][i]["solved"] and after[arm][i]["solved"] for arm in ARMS
             )
+        ]
+        if not changed:
+            print("Neither model converted an initial miss into a solve on this suite.")
             return
-        example = before[index]
-        display(
-            HTML("<h4>Replay · first initial miss solved by either trained model</h4>")
-        )
-        display_round(
-            example["puzzle"], example["response"], label="Initial student · GRPO start"
-        )
-        for arm, samples in (("grpo", grpo), ("opd", opd)):
+        index = changed[0]
+        display(HTML("<h4>Replay · first miss converted to a solve by either run</h4>"))
+        puzzle = before["grpo"][index]["puzzle"]
+        if before["grpo"][index]["response"] == before["opd"][index]["response"]:
             display_round(
-                example["puzzle"], samples[index]["response"], label=ARMS[arm]
+                puzzle, before["grpo"][index]["response"], label="Both initial students"
+            )
+        else:
+            for arm in ARMS:
+                display_round(
+                    puzzle,
+                    before[arm][index]["response"],
+                    label=ARMS[arm] + " · initial",
+                )
+        for arm in ARMS:
+            display_round(
+                puzzle, after[arm][index]["response"], label=ARMS[arm] + " · trained"
             )
 
     def explain_tokens(self):
@@ -196,7 +206,7 @@ class Workshop:
         )
 
 
-def show_comparison(rows):
+def show_comparison(rows, target=None):
     import matplotlib.pyplot as plt
     from matplotlib.ticker import PercentFormatter
 
@@ -219,6 +229,10 @@ def show_comparison(rows):
                 ]
                 y = [r["solve_rate"] for r in rows[arm]]
                 ax.plot(x, y, marker="o", lw=2.4, ms=5, color=colors[arm], label=label)
+            if target is not None:
+                ax.axhline(
+                    target, ls="--", lw=1, color="#566477", label=f"{target:.0%} target"
+                )
             ax.set_ylim(0, 1.03)
             ax.set_xlim(left=0)
             ax.yaxis.set_major_formatter(PercentFormatter(xmax=1))
@@ -231,6 +245,16 @@ def show_comparison(rows):
         )
         display(fig)
         plt.close(fig)
+    if target is not None:
+        print(f"Time to {target:.0%} exact solves, confirmed at two consecutive checks")
+        for arm, label in ARMS.items():
+            crossing = confirmed_crossing(rows[arm], target)
+            message = (
+                f"{crossing['elapsed_s'] / 60:.2f} min at step {crossing['step']}"
+                if crossing
+                else "not confirmed within this run"
+            )
+            print(f"{label} · {message}")
     table = []
     for arm, label in ARMS.items():
         start, end = rows[arm][0], rows[arm][-1]
@@ -246,7 +270,7 @@ def show_comparison(rows):
             "<th>Change</th><th>Through final evaluation</th></tr></thead><tbody>"
             + "".join(table)
             + "</tbody></table>"
-            "<p>Time includes loading, training and validation. A single run can be noisy. "
+            "<p>Time includes loading, training, validation and the final checkpoint export. A single run can be noisy. "
             "The change is in percentage points (pp).</p>"
         )
     )

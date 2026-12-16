@@ -1,0 +1,92 @@
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import unittest
+
+from lab.runner import confirmed_crossing, run_process, validate_run
+from lab.tasks import make_puzzle
+
+
+class ValidationTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.root = Path(self.tmp.name)
+        self.config = dict(
+            LAB_TASK="keypad",
+            LAB_SPLIT="test",
+            LAB_SEED=43,
+            LAB_EVAL_N=2,
+            LAB_STEPS=3,
+            LAB_EVAL_EVERY=2,
+        )
+        self.rows = []
+        for step in (0, 2, 3):
+            samples = []
+            for i in range(2):
+                puzzle = make_puzzle("keypad", "test", i, 42)
+                samples.append(
+                    dict(
+                        puzzle=puzzle,
+                        puzzle_id=puzzle["id"],
+                        response=puzzle["answer"],
+                        solved=1,
+                        min_policy_version=step,
+                        max_policy_version=step,
+                    )
+                )
+            self.rows.append(
+                dict(
+                    step=step,
+                    policy_version=step,
+                    elapsed_s=2 + step,
+                    solved=2,
+                    puzzles=2,
+                    solve_rate=1,
+                    samples=samples,
+                )
+            )
+
+    def validate(self):
+        (self.root / "validation.jsonl").write_text(
+            "".join(json.dumps(r) + "\n" for r in self.rows)
+        )
+        return validate_run(self.root, self.config)
+
+    def test_accepts_final_partial_interval_and_common_test_seed(self):
+        self.assertEqual(self.validate(), self.rows)
+
+    def test_mixed_policy_must_fail(self):
+        self.rows[1]["samples"][0]["min_policy_version"] = 1
+        with self.assertRaisesRegex(ValueError, "Mixed policy"):
+            self.validate()
+
+    def test_regraded(self):
+        self.rows[1]["samples"][0]["response"] = "wrong"
+        with self.assertRaisesRegex(ValueError, "scorer"):
+            self.validate()
+
+    def test_repeated_puzzle_rejected(self):
+        self.rows[1]["samples"][0] = self.rows[1]["samples"][1]
+        with self.assertRaisesRegex(ValueError, "Unexpected held-out"):
+            self.validate()
+
+    def test_missing_intermediate_rejected(self):
+        del self.rows[1]
+        with self.assertRaisesRegex(ValueError, "Incomplete"):
+            self.validate()
+
+    def test_interrupted_threshold_streak(self):
+        rows = [
+            dict(step=i, solve_rate=x)
+            for i, x in enumerate((0.2, 0.35, 0.18, 0.25, 0.27))
+        ]
+        self.assertIsNone(confirmed_crossing(rows[:4], 0.25))
+        self.assertEqual(confirmed_crossing(rows, 0.25)["step"], 4)
+
+    def test_retry_preserves_logs(self):
+        path = self.root / "test.log"
+        path.write_text("old")
+        run_process(["this"], path)
+        self.assertEqual(path.read_text(), "old")
+        self.assertEqual(len(list(self.root.glob("test*.log"))), 2)

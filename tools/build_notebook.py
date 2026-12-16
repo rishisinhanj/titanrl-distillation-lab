@@ -184,8 +184,10 @@ def make_notebook():
             Compare exact solves for the original student and both trained students
             on the same held-out puzzles. Then inspect the token feedback. Can you
             find a token the teacher would boost and one it would discourage?
-            The lock panel marks individual digits. A model token can contain
-            multiple digits, so read the token text beside its feedback.
+            The trace replays the sampled token IDs with the original student and
+            teacher. It illustrates the calculation. The live trainer can be a few
+            updates ahead of the model that generated the attempt. The reward
+            advantages shown here have zero weight in the distillation run.
             """,
         ),
         code(
