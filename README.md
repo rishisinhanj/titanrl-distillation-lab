@@ -35,7 +35,7 @@ Can a model **learn faster and still lose**? In the [three-seed Race benchmark](
 
 ![Prism Lock Race. Results by optimizer update and elapsed time across three training seeds.](results/prism-cue-300/comparison.png)
 
-Those numbers describe the matched experiment on this node. In each run we checked 128 unseen locks every 20 updates. To finish a milestone a student had to meet it **twice in a row**. One seed favored GRPO at the harder 50% milestone. A single live run may play out differently. In [one rehearsal](results/prism-cue-300/rehearsal-1.json) the distilled student used 20 fewer updates but took 1.4 seconds longer to confirm 25%.
+Those numbers describe the matched experiment on this node. In each run we checked 128 unseen locks every 20 updates. To finish a milestone a student had to meet it **twice in a row**. One seed favored GRPO at the harder 50% milestone. A single live run may play out differently. In [an earlier Race rehearsal before the bonus exercise](results/prism-cue-300/rehearsal-1.json) the distilled student used 20 fewer updates but took 1.4 seconds longer to confirm 25%. It finished just ahead, 125 solves to 124.
 
 **Bonus puzzle for developers.** A student scored zero on a Quick run. Did it get every digit wrong? Inspect the recorded attempts, change one keypad rule and see how many vaults would have opened. The retry leaves the official scores intact.
 
@@ -75,6 +75,6 @@ See [the game trials](results/DEVELOPMENT.md) for how we chose Prism Lock and an
 
 ## Under the hood
 
-The lab uses the [TitanRL distillation PR](https://github.com/pytorch/torchtitan/pull/6807) at [a fixed revision](https://github.com/rishisinhanj/torchtitan/tree/ee84f0de7d1695b6230baaff6cc0b0b0346e27db). Recipes, puzzles and version-checked evaluation live in [lab](lab/). Each run has a fresh folder with its launch settings, metrics, sampled responses and checkpoints. No experiment-tracking account is required.
+The lab uses the [TitanRL distillation PR](https://github.com/pytorch/torchtitan/pull/6807) at [a fixed revision](https://github.com/rishisinhanj/torchtitan/commit/ee84f0de7d1695b6230baaff6cc0b0b0346e27db). Recipes, puzzles and version-checked evaluation live in [lab](lab/). Each run has a fresh folder with its launch settings, metrics, sampled responses and checkpoints. No experiment-tracking account is required.
 
 The workshop structure draws on Mahdi-CV's [escape challenge](https://github.com/Mahdi-CV/amd-gpu-workshops/blob/main/notebooks/open-claw/challenge/escape-claw-text/README.md) and [Chatbot to Rap Bot](https://github.com/Mahdi-CV/rocm-vllm-notebooks/blob/main/chatbot2rapbot_vllm.ipynb).

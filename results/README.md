@@ -42,6 +42,22 @@ After seeing this failure, we retried the recorded replies from both methods at 
 
 Try the optional keypad exercise in the notebook or run `python -m results.spacing` from the repo root. It reconstructs all puzzle answers from the [recorded replies](prism-cue/answers.json) and the test seed, verifies every strict solve mask and computes [separate retry masks](prism-cue/spacing.json). No retry scores enter the plots or the time comparisons.
 
+## Live notebook rehearsals
+
+Each rehearsal runs the notebook in order on a prepared node, including preflight, both model previews, training, validation, both exports, token inspection and the final challenge. The automated run leaves the human answer cells blank. Add time for your own attempts and discussion. Building the environment and staging weights happen before the workshop. All rehearsals below use training seed 42, so they illustrate variability and are separate from the benchmark.
+
+### Before the optional keypad exercise
+
+These [study-v2](https://github.com/rishisinhanj/titanrl-distillation-lab/tree/study-v2) runs used the same training recipes and format cue. Quick was still selected at launch.
+
+| Mode | Runtime | Seconds to 25%, GRPO / distillation | Final solves, GRPO / distillation |
+| --- | ---: | ---: | ---: |
+| [Quick 1](prism-cue/rehearsal-1.json) | 10 min 51 s | 208.0 / 230.2 | 72 / 95 |
+| [Quick 2](prism-cue/rehearsal-2.json) | 10 min 21 s | 229.6 / 207.6 | 52 / 98 |
+| [Race](prism-cue-300/rehearsal-1.json) | 17 min 41 s | 205.1 / 206.5 | 124 / 125 |
+
+In the Race rehearsal, the distilled student reached 25% in 60 updates and GRPO took 80. On the clock GRPO led by 1.4 seconds. Distillation finished ahead by a single solve. The two Quick rehearsals also gave different timing winners.
+
 ## Prism Lock · Original 100-update comparison
 
 **Distillation reached 25% sooner in two of the three pairs. Neither student confirmed 25% in the third.** There is no measured three-seed speedup. The table links to the individual records, including a solve flag per puzzle at each check.
